@@ -105,8 +105,9 @@ def lista(ws, ref, celulas, mensagem=None):
     dv.add(celulas)
 
 
-def proteger(ws):
-    ws.protection = SheetProtection(sheet=True, formatCells=False, formatColumns=False, formatRows=False)
+def proteger(ws, filtro=False):
+    ws.protection = SheetProtection(sheet=True, formatCells=False, formatColumns=False, formatRows=False,
+                                    autoFilter=not filtro, sort=not filtro)
 
 
 def destravar(ws, *refs):
@@ -296,6 +297,7 @@ def coluna(ws, letra, faixa, entrada, formato=None, alinhar=None):
     for r in range(faixa[0], faixa[1] + 1):
         c = ws[f'{letra}{r}']
         c.fill, c.border, c.font = fill, BORDA_CEL, f
+        c.protection = Protection(locked=not entrada)  # brancas liberadas, cinzas travadas
         if formato:
             c.number_format = formato
         if alinhar:
@@ -340,7 +342,7 @@ ls['K4'].number_format = ls['K5'].number_format = F_DATA
 # por extenso de 0 a 999
 for n in range(1000):
     ls[f'W{n + 1}'], ls[f'X{n + 1}'] = n, por_extenso(n)
-ls.sheet_state = 'hidden'
+ls.sheet_state = 'veryHidden'  # não aparece nem em Reexibir
 
 # ----------------------------------------------------------------- Proprietários
 pr = wb.create_sheet('Proprietários')
@@ -1351,7 +1353,8 @@ passos = [
     ('•', 'Não troque o nome de um imóvel ou inquilino que já tem pagamentos: os pagamentos são ligados ao nome do contrato.', None),
     ('•', 'Funciona no Excel (Windows e Mac), no Excel do celular e no Google Planilhas, sem macros. No Google Planilhas, '
           'os links do menu lateral podem não funcionar: use as abas na parte de baixo da tela.', None),
-    ('•', 'Abas automáticas estão protegidas (sem senha) para não apagar nada sem querer: Revisar → Desproteger planilha.', None),
+    ('•', 'As fórmulas estão protegidas (sem senha) para não serem apagadas sem querer. Só as células brancas aceitam digitação. '
+          'Para apagar um lançamento, selecione as células brancas da linha e aperte Delete (não exclua a linha inteira).', None),
     ('•', 'Faça cópias de segurança do arquivo de vez em quando (salve uma cópia com a data no nome).', None),
     ('', 'Quer no celular com login, avisos automáticos, contrato de locação em PDF e documentos guardados? Conheça a versão sistema online.', None),
 ]
@@ -1455,6 +1458,11 @@ if VAZIA:  # tira os exemplos: deixa só a estrutura e as fórmulas
     for ws, refs in ((rc, ('E5', 'E6')), (cr, ('E5', 'E7')), (gc, ('E5', 'E8')), (ex, ('E5',))):
         for ref in refs:
             ws[ref].value = None
+
+# abas de cadastro: só as células brancas aceitam digitação; filtro liberado no cabeçalho
+for ws, faixa, ult in ((pr, PR, 'N'), (im, IM, 'O'), (iq, INQ, 'M'), (ct, CT, 'V'), (pg, PG, 'O'), (dp, DP, 'J'), (rj, RJ, 'K')):
+    ws.auto_filter.ref = f'D{CAB}:{ult}{faixa[1]}'
+    proteger(ws, filtro=True)
 
 # ================================================================= ordem, cores e gravação
 ordem = ['Painel', 'Como usar', 'Aluguéis do Mês', 'Em aberto', 'Extrato', 'Pagamentos', 'Contratos', 'Imóveis', 'Inquilinos',
