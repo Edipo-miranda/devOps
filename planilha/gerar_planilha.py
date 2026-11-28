@@ -1351,8 +1351,8 @@ passos = [
     ('•', 'Reajustou o aluguel? Não mude o "Valor inicial" do contrato: lance o reajuste na aba Reajustes. Assim o histórico fica certo.', None),
     ('•', 'O contrato gerado é um modelo de apoio: revise as cláusulas para o seu caso (de preferência com um advogado) antes de assinar.', None),
     ('•', 'Não troque o nome de um imóvel ou inquilino que já tem pagamentos: os pagamentos são ligados ao nome do contrato.', None),
-    ('•', 'Funciona no Excel (Windows e Mac), no Excel do celular e no Google Planilhas, sem macros. No Google Planilhas, '
-          'os links do menu lateral podem não funcionar: use as abas na parte de baixo da tela.', None),
+    ('•', 'Feita para o Microsoft Excel 2010 ou mais novo (Windows e Mac), sem macros. No celular, o app Excel serve para consultar '
+          'e lançar. Não use no Google Planilhas: o menu, a proteção e a impressão não funcionam lá.', None),
     ('•', 'As fórmulas estão protegidas (sem senha) para não serem apagadas sem querer. Só as células brancas aceitam digitação. '
           'Para apagar um lançamento, selecione as células brancas da linha e aperte Delete (não exclua a linha inteira).', None),
     ('•', 'Faça cópias de segurança do arquivo de vez em quando (salve uma cópia com a data no nome).', None),
@@ -1463,6 +1463,54 @@ if VAZIA:  # tira os exemplos: deixa só a estrutura e as fórmulas
 for ws, faixa, ult in ((pr, PR, 'N'), (im, IM, 'O'), (iq, INQ, 'M'), (ct, CT, 'V'), (pg, PG, 'O'), (dp, DP, 'J'), (rj, RJ, 'K')):
     ws.auto_filter.ref = f'D{CAB}:{ult}{faixa[1]}'
     proteger(ws, filtro=True)
+
+# ================================================================= compatibilidade com Excel 2010+
+def _args(txt, ini):
+    """Separa os argumentos de uma função a partir de `ini` (logo após o parêntese). Devolve (args, fim)."""
+    nivel, aspas, atual, args, i = 0, False, '', [], ini
+    while i < len(txt):
+        ch = txt[i]
+        if ch == '"':
+            aspas = not aspas
+        elif not aspas and ch == '(':
+            nivel += 1
+        elif not aspas and ch == ')':
+            if nivel == 0:
+                args.append(atual)
+                return args, i
+            nivel -= 1
+        elif not aspas and ch == ',' and nivel == 0:
+            args.append(atual)
+            atual = ''
+            i += 1
+            continue
+        atual += ch
+        i += 1
+    raise ValueError('parêntese sem fechar')
+
+
+def sem_maxifs(f):
+    """Troca MAXIFS (só Excel 2019+) por SUMPRODUCT(MAX(...)), que funciona desde o Excel 2010."""
+    while '_xlfn.MAXIFS(' in f:
+        a = f.index('_xlfn.MAXIFS(')
+        args, fim = _args(f, a + len('_xlfn.MAXIFS('))
+        conds = []
+        for faixa, crit in zip(args[1::2], args[2::2]):
+            for op in ('>=', '<=', '<', '>'):
+                if crit.startswith(f'"{op}"&'):
+                    conds.append(f'({faixa}{op}{crit[len(op) + 3:]})')
+                    break
+            else:
+                conds.append(f'({faixa}={crit})')
+        f = f[:a] + f'IFERROR(SUMPRODUCT(MAX({"*".join(conds)}*{args[0]})),0)' + f[fim + 1:]
+    return f
+
+
+for ws in wb.worksheets:
+    for linha in ws.iter_rows():
+        for c in linha:
+            if isinstance(c.value, str) and '_xlfn.MAXIFS(' in c.value:
+                c.value = sem_maxifs(c.value)
 
 # ================================================================= ordem, cores e gravação
 ordem = ['Painel', 'Como usar', 'Aluguéis do Mês', 'Em aberto', 'Extrato', 'Pagamentos', 'Contratos', 'Imóveis', 'Inquilinos',
