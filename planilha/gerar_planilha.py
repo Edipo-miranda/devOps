@@ -427,10 +427,11 @@ for r in range(CT[0], CT[1] + 1):
     ct[f'O{r}'] = f'=IF(OR(F{r}="",L{r}=""),"",EDATE(IF(N{r}="",F{r},N{r}),L{r}))'
     ct[f'S{r}'] = f'=IF(OR(D{r}="",E{r}=""),"",D{r}&" | "&E{r})'
     ct[f'T{r}'] = f'=IF(S{r}="","",IF(AND(R{r}<>"",R{r}<=TODAY()),"Encerrado","Ativo"))'
-    ct[f'U{r}'] = (f'=IF(T{r}<>"Ativo","",IF(AND(H{r}<>"",H{r}<TODAY()),"Contrato venceu: renove ou encerre",'
-                   f'IF(AND(H{r}<>"",H{r}-TODAY()<=60),"Contrato termina em "&(H{r}-TODAY())&" dias",'
-                   f'IF(AND(O{r}<>"",O{r}<=TODAY()),"Reajuste vencido ("&M{r}&")",'
-                   f'IF(AND(O{r}<>"",O{r}-TODAY()<=60),"Reajuste em "&(O{r}-TODAY())&" dias ("&M{r}&")","")))))')
+    # N(): campo vazio vira 0 sem dar erro (o AND do Excel calcula todas as partes)
+    ct[f'U{r}'] = (f'=IF(T{r}<>"Ativo","",IF(AND(H{r}<>"",N(H{r})<TODAY()),"Contrato venceu: renove ou encerre",'
+                   f'IF(AND(H{r}<>"",N(H{r})-TODAY()<=60),"Contrato termina em "&(N(H{r})-TODAY())&" dias",'
+                   f'IF(AND(O{r}<>"",N(O{r})<=TODAY()),"Reajuste vencido ("&M{r}&")",'
+                   f'IF(AND(O{r}<>"",N(O{r})-TODAY()<=60),"Reajuste em "&(N(O{r})-TODAY())&" dias ("&M{r}&")","")))))')
     # Saldo em aberto: vencimentos já passados x valor (com os reajustes do histórico) − tudo o que foi pago.
     fimc = f'IF(R{r}="",TODAY(),MIN(R{r},TODAY()))'
     ct[f'W{r}'] = f'=IF(OR(S{r}="",F{r}="",K{r}=""),"",N(I{r})*{nvenc(f"F{r}", fimc, f"K{r}")}+SUMIFS({RJM},{RJE},S{r}))'
@@ -775,6 +776,8 @@ rc.merge_cells('E5:H5')
 seletor(rc, 'E5')
 seletor(rc, 'E6')
 rc['E6'].number_format = F_MES
+rc['D7'] = '=IF(AND($E$5<>"",S13=""),"⚠ Este imóvel está sem proprietário: escolha o proprietário na aba Imóveis para o nome do locador sair no recibo.","")'
+rc['D7'].font = fonte(size=9, bold=True, color='B45309')
 rc['F6'] = 'digite assim: 11/2026'
 rc['F6'].font = fonte(size=9, italic=True, color=SUAVE)
 lista(rc, rng('Contratos', 'S', CT), 'E5')
@@ -790,9 +793,9 @@ aux = {
     'data': (f'=IF(S8=0,"",_xlfn.MAXIFS({rng("Pagamentos", "D", PG)},{rng("Pagamentos", "E", PG)},$E$5,{rng("Pagamentos", "F", PG)},">="&S6,'
              f'{rng("Pagamentos", "F", PG)},"<="&S7))'),
     'linha_im': f'=IFERROR(MATCH(S3,{rng("Imóveis", "D", IM)},0),0)',
-    'end': (f'=IF(S10=0,"",INDEX({rng("Imóveis", "F", IM)},S10)&" - "&INDEX({rng("Imóveis", "G", IM)},S10)&" - "'
-            f'&INDEX({rng("Imóveis", "H", IM)},S10)&"/"&INDEX({rng("Imóveis", "I", IM)},S10))'),
-    'cidade': f'=IF(S10=0,"",INDEX({rng("Imóveis", "H", IM)},S10)&"/"&INDEX({rng("Imóveis", "I", IM)},S10))',
+    'end': (f'=IF(S10=0,"",TRIM(INDEX({rng("Imóveis", "F", IM)},S10))&" - "&TRIM(INDEX({rng("Imóveis", "G", IM)},S10))&" - "'
+            f'&TRIM(INDEX({rng("Imóveis", "H", IM)},S10))&"/"&TRIM(INDEX({rng("Imóveis", "I", IM)},S10)))'),
+    'cidade': f'=IF(S10=0,"",TRIM(INDEX({rng("Imóveis", "H", IM)},S10))&"/"&TRIM(INDEX({rng("Imóveis", "I", IM)},S10)))',
     'dono': f'=IF(S10=0,"",INDEX({rng("Imóveis", "K", IM)},S10)&"")',
     'dono_doc': f'=IFERROR(INDEX({rng("Proprietários", "E", PR)},MATCH(S13,{rng("Proprietários", "D", PR)},0))&"","")',
     'inteiro': '=INT(ROUND(S8,2))',
@@ -823,7 +826,7 @@ rc['D12'].font = fonte(size=13, bold=True, color=VERDE_ESC)
 rc['D12'].alignment = Alignment(horizontal='center')
 rc.merge_cells('E14:H19')
 rc['E14'] = ('=IF($E$5="","Escolha o contrato e o mês acima.",IF(S8=0,"Não há pagamento lançado para este contrato neste mês (aba Pagamentos).",'
-             '"Recebi de "&UPPER(S4)&IF(S5="","",", CPF "&S5)&", a importância de R$ "&FIXED(S8,2)&" ("&S20&"), referente ao aluguel de "'
+             '"Recebi de "&UPPER(TRIM(S4))&IF(S5="","",", CPF "&S5)&", a importância de R$ "&FIXED(S8,2)&" ("&S20&"), referente ao aluguel de "'
              '&TEXT(MONTH(S6),"00")&"/"&YEAR(S6)&" do imóvel situado à "&S11&", pago em "&' + data_txt('S9') +
              '&". Pelo que dou plena e geral quitação do valor acima."))')
 rc['E14'].font = fonte(size=11)
@@ -832,7 +835,7 @@ rc.merge_cells('E21:H21')
 rc['E21'] = '=IF(S8=0,"",S12&", "&DAY(S9)&" de "&LOWER(INDEX(Listas!$A$2:$A$13,MONTH(S9)))&" de "&YEAR(S9)&".")'
 rc['E21'].font = fonte(size=11)
 rc.merge_cells('E25:H25')
-rc['E25'] = '=IF(S8=0,"",UPPER(S13))'
+rc['E25'] = '=IF(S8=0,"",UPPER(TRIM(S13)))'
 rc['E25'].font = fonte(bold=True)
 rc['E25'].alignment = Alignment(horizontal='center')
 for col in 'EFGH':
@@ -876,15 +879,15 @@ for ref in ('F6', 'F7', 'F8'):
 cr['D9'] = 'Onde achar o índice: Calculadora do Cidadão (Banco Central), IBGE (IPCA e INPC) ou FGV (IGP-M).'
 cr['D9'].font = fonte(size=9, italic=True, color=SUAVE)
 aux_cr = {
-    'imovel': f'={Q_("D")}', 'inq': f'={Q_("E")}', 'atual': f'={Q_("J")}', 'dia': f'={Q_("K")}',
+    'imovel': f'={Q_("D")}', 'inq': f'=TRIM({Q_("E")})', 'atual': f'={Q_("J")}', 'dia': f'={Q_("K")}',
     'novo': '=IF(OR(S4="",$E$7=""),"",ROUND(S4*(1+$E$7),2))',
     'vig': ('=IF(OR($E$8="",S5=""),"",IF(DATE(YEAR($E$8),MONTH($E$8),MIN(S5,DAY(EOMONTH($E$8,0))))<$E$8,'
             'DATE(YEAR($E$8),MONTH($E$8)+1,1),DATE(YEAR($E$8),MONTH($E$8),1)))'),
     'linha_im': f'=IFERROR(MATCH(S2,{rng("Imóveis", "D", IM)},0),0)',
-    'end': (f'=IF(S8=0,"",INDEX({rng("Imóveis", "F", IM)},S8)&" - "&INDEX({rng("Imóveis", "G", IM)},S8)&" - "'
-            f'&INDEX({rng("Imóveis", "H", IM)},S8)&"/"&INDEX({rng("Imóveis", "I", IM)},S8))'),
-    'cidade': f'=IF(S8=0,"",INDEX({rng("Imóveis", "H", IM)},S8)&"/"&INDEX({rng("Imóveis", "I", IM)},S8))',
-    'dono': f'=IF(S8=0,"",INDEX({rng("Imóveis", "K", IM)},S8)&"")',
+    'end': (f'=IF(S8=0,"",TRIM(INDEX({rng("Imóveis", "F", IM)},S8))&" - "&TRIM(INDEX({rng("Imóveis", "G", IM)},S8))&" - "'
+            f'&TRIM(INDEX({rng("Imóveis", "H", IM)},S8))&"/"&TRIM(INDEX({rng("Imóveis", "I", IM)},S8)))'),
+    'cidade': f'=IF(S8=0,"",TRIM(INDEX({rng("Imóveis", "H", IM)},S8))&"/"&TRIM(INDEX({rng("Imóveis", "I", IM)},S8)))',
+    'dono': f'=IF(S8=0,"",TRIM(INDEX({rng("Imóveis", "K", IM)},S8))&"")',
     'pct': '=IF($E$7="","",FIXED($E$7*100,2)&"%")',
 }
 for i, (k, f) in enumerate(aux_cr.items(), start=2):
@@ -975,7 +978,8 @@ gc.merge_cells('E5:I5')
 for ref in ('E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'H6', 'H7', 'H8', 'H9', 'H10', 'H11'):
     seletor(gc, ref)
     gc[ref].font = fonte(bold=True, size=10, color=VERDE_ESC)
-for a_, b_ in (('E9', 'F9'), ('E11', 'F11'), ('H8', 'I8'), ('H9', 'I9'), ('H11', 'I11')):
+for a_, b_ in (('E6', 'F6'), ('E7', 'F7'), ('E8', 'F8'), ('E9', 'F9'), ('E10', 'F10'), ('E11', 'F11'),
+               ('H6', 'I6'), ('H7', 'I7'), ('H8', 'I8'), ('H9', 'I9'), ('H10', 'I10'), ('H11', 'I11')):
     gc.merge_cells(f'{a_}:{b_}')
 gc['E6'], gc['E7'], gc['H6'], gc['H7'] = 'Residencial', 'Caução em dinheiro', 'Locador', 3
 gc['E8'].number_format = F_MOEDA
@@ -984,9 +988,9 @@ gc['D12'] = 'Campos de foro, cidade e data vazios: o contrato usa a cidade do im
 gc['D12'].font = fonte(size=9, italic=True, color=SUAVE)
 # auxiliares
 GQ = lambda col: f'IF($S$2="","",INDEX({rng("Contratos", col, CT)},$S$2))'  # noqa: E731
-IMV = lambda col: f'IF($S$14=0,"",INDEX({rng("Imóveis", col, IM)},$S$14)&"")'  # noqa: E731
-PRP = lambda col: f'IF($S$20=0,"",INDEX({rng("Proprietários", col, PR)},$S$20)&"")'  # noqa: E731
-INQ_ = lambda col: f'IF($S$24=0,"",INDEX({rng("Inquilinos", col, INQ)},$S$24)&"")'  # noqa: E731
+IMV = lambda col: f'IF($S$14=0,"",TRIM(INDEX({rng("Imóveis", col, IM)},$S$14)&""))'  # noqa: E731
+PRP = lambda col: f'IF($S$20=0,"",TRIM(INDEX({rng("Proprietários", col, PR)},$S$20)&""))'  # noqa: E731
+INQ_ = lambda col: f'IF($S$24=0,"",TRIM(INDEX({rng("Inquilinos", col, INQ)},$S$24)&""))'  # noqa: E731
 LAC = '__________'
 ou = lambda x: f'IF({x}="","{LAC}",{x})'  # noqa: E731
 aux_gc = {
@@ -995,7 +999,7 @@ aux_gc = {
     12: f'=N({GQ("P")})', 13: f'=N({GQ("Q")})', 14: f'=IFERROR(MATCH(S3,{rng("Imóveis", "D", IM)},0),0)',
     15: f'=IF(S14=0,"",{IMV("F")}&", bairro "&{IMV("G")}&", "&{IMV("H")}&"/"&{IMV("I")}&IF({IMV("J")}="","",", CEP "&{IMV("J")}))',
     16: f'=IF(S14=0,"",{IMV("H")}&"/"&{IMV("I")})', 17: f'={IMV("L")}', 18: f'=N(IF(S14=0,0,INDEX({rng("Imóveis", "N", IM)},S14)))',
-    19: f'={IMV("K")}', 20: f'=IFERROR(MATCH(S19,{rng("Proprietários", "D", PR)},0),0)',
+    19: f'=IF($S$14=0,"",INDEX({rng("Imóveis", "K", IM)},$S$14)&"")', 20: f'=IFERROR(MATCH(S19,{rng("Proprietários", "D", PR)},0),0)',
     21: (f'=IF(S20=0,"{LAC}, nacionalidade {LAC}, estado civil {LAC}, profissão {LAC}, portador(a) do RG nº {LAC}, inscrito(a) no CPF nº {LAC}, '
          f'residente e domiciliado(a) à {LAC}",UPPER({PRP("D")})&", "&IF({PRP("G")}="","nacionalidade {LAC}",{PRP("G")})&", "'
          f'&IF({PRP("H")}="","estado civil {LAC}",LOWER({PRP("H")}))&", "&IF({PRP("I")}="","profissão {LAC}",{PRP("I")})'
@@ -1093,7 +1097,7 @@ par('Fica eleito o foro da Comarca de ', Sx(29), ' para dirimir questões decorr
 doc.append(('c', '="DISPOSIÇÕES FINAIS"', 30))
 doc.append(('p', f'="E, por estarem de acordo, as partes assinam este instrumento em "&IF({gar}="Fiador","três","duas")&" vias de igual teor, juntamente com duas testemunhas, ou por meio eletrônico que permita comprovar autoria e integridade."', 200))
 doc.append(('d', '=S30&", "&IF($H$10="","____ de ____________________ de ________",DAY($H$10)&" de "&LOWER(INDEX(Listas!$A$2:$A$13,MONTH($H$10)))&" de "&YEAR($H$10))&"."', 60))
-assin = [('LOCADOR', 'UPPER(S19)', 'S26', None), ('LOCATÁRIO', 'UPPER(S4)', 'S27', None), ('FIADOR', f'UPPER({ou("$E$9")})', '$E$10', f'{gar}="Fiador"'),
+assin = [('LOCADOR', 'UPPER(TRIM(S19))', 'S26', None), ('LOCATÁRIO', 'UPPER(TRIM(S4))', 'S27', None), ('FIADOR', f'UPPER({ou("$E$9")})', '$E$10', f'{gar}="Fiador"'),
          ('TESTEMUNHA 1', f'IF($E$11="","__________________________________________",UPPER($E$11))', '""', None),
          ('TESTEMUNHA 2', f'IF($H$11="","__________________________________________",UPPER($H$11))', '""', None)]
 G0 = 14
@@ -1150,7 +1154,7 @@ gc.page_setup.orientation = 'portrait'
 gc.page_setup.fitToWidth = 1
 gc.page_setup.fitToHeight = 0
 gc.sheet_properties.pageSetUpPr.fitToPage = True
-destravar(gc, 'E5:I5', 'E6', 'E7', 'E8', 'E9:F9', 'E10', 'E11:F11', 'H6', 'H7', 'H8:I8', 'H9:I9', 'H10', 'H11:I11')
+destravar(gc, 'E5:I5', 'E6:F6', 'E7:F7', 'E8:F8', 'E9:F9', 'E10:F10', 'E11:F11', 'H6:I6', 'H7:I7', 'H8:I8', 'H9:I9', 'H10:I10', 'H11:I11')
 proteger(gc)
 
 # ----------------------------------------------------------------- Painel (dashboard)
