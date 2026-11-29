@@ -540,7 +540,8 @@ for letra in 'RSTUVWXYZ':
 for i in range(n_ct):
     r, c = AM0 + i, CT[0] + i
     C = lambda col: f"{q('Contratos')}!${col}${c}"  # noqa: E731
-    am[f'R{r}'] = f'=IF(AND({C("S")}<>"",{C("F")}<>"",{C("F")}<={FIM},OR({C("R")}="",{C("R")}>={INI})),1,0)'
+    venc_m = f'DATE({ANO},{MES_N},MIN(N({C("K")})+(N({C("K")})=0),DAY({FIM})))'
+    am[f'R{r}'] = f'=IF(AND({C("S")}<>"",{C("F")}<>"",{C("F")}<={venc_m},OR({C("R")}="",{C("R")}>={venc_m})),1,0)'
     am[f'D{r}'] = f'=IF($R{r}=1,{C("D")},"")'
     am[f'E{r}'] = f'=IF($R{r}=1,{C("E")},"")'
     am[f'F{r}'] = f'=IF($R{r}=1,DATE({ANO},{MES_N},MIN(N({C("K")})+(N({C("K")})=0),DAY({FIM}))),"")'
@@ -660,7 +661,8 @@ cabecalho(ex, 14, [('D', 'Mês', 16), ('E', 'Vencimento', 13), ('F', 'Valor prev
 for m in range(12):
     r = 15 + m
     ini, fim = f'DATE($E$6,{m + 1},1)', f'EOMONTH(DATE($E$6,{m + 1},1),0)'
-    ativo = f'AND($R$1<>"",{P("F")}<>"",{P("F")}<={fim},OR({P("R")}="",{P("R")}>={ini}))'
+    venc_x = f'DATE($E$6,{m + 1},MIN(N({P("K")})+(N({P("K")})=0),DAY({fim})))'
+    ativo = f'AND($R$1<>"",{P("F")}<>"",{P("F")}<={venc_x},OR({P("R")}="",{P("R")}>={venc_x}))'
     ex[f'S{r}'] = f'=IF({ativo},1,0)'
     ex[f'D{r}'] = MESES[m]
     ex[f'E{r}'] = f'=IF(S{r}=1,DATE($E$6,{m + 1},MIN({P("K")},DAY({fim}))),"")'
@@ -1165,9 +1167,6 @@ pn.merge_cells('E5:F5')
 pn['H5'] = hoje.year
 seletor(pn, 'E5')
 seletor(pn, 'H5')
-pn['G5'] = 'de'
-pn['G5'].alignment = Alignment(horizontal='center', vertical='center')
-pn['G5'].font = fonte(color=SUAVE)
 pn.row_dimensions[5].height = 26
 lista(pn, 'Listas!$A$2:$A$13', 'E5')
 dva = DataValidation(type='whole', operator='between', formula1='2000', formula2='2100', showErrorMessage=True, error='Ano inválido.')
@@ -1207,7 +1206,7 @@ for lin, col, ic, titulo, valor, detalhe, cor, fmt in CARDS:
     pn.merge_cells(f'{col}{lin + 2}:{c2}{lin + 3}')
     pn[f'{col}{lin + 2}'] = valor
     pn[f'{col}{lin + 2}'].font = fonte(size=20, bold=True, color=cor)
-    pn[f'{col}{lin + 2}'].number_format = fmt
+    pn[f'{col}{lin + 2}'].number_format = '"R$" #,##0.00;[Red]-"R$" #,##0.00;"R$ 0,00"' if fmt == F_MOEDA else fmt
     pn[f'{col}{lin + 2}'].alignment = Alignment(horizontal='left', vertical='center', indent=1)
     pn.merge_cells(f'{col}{lin + 4}:{c2}{lin + 4}')
     pn[f'{col}{lin + 4}'] = detalhe
@@ -1227,7 +1226,7 @@ for k in range(12):
         c = CT[0] + i
         CC = lambda col: f"{q('Contratos')}!${col}${c}"  # noqa: E731
         venc = f'DATE(YEAR({ini}),MONTH({ini}),MIN(N({CC("K")})+(N({CC("K")})=0),DAY({fim})))'
-        ativo = f'AND({CC("S")}<>"",{CC("F")}<>"",{CC("F")}<={fim},OR({CC("R")}="",{CC("R")}>={ini}))'
+        ativo = f'AND({CC("S")}<>"",{CC("F")}<>"",{CC("F")}<={venc},OR({CC("R")}="",{CC("R")}>={venc}))'
         ls[f'{colg}{2 + i}'] = f'=IF({ativo},{valor_em(CC("S"), venc, f"N({CC(chr(73))})")},0)'
     ls[f'O{r}'] = f'=SUMIFS({rng("Pagamentos", "G", PG)},{rng("Pagamentos", "F", PG)},">="&{ini},{rng("Pagamentos", "F", PG)},"<="&{fim})'
 ls['Q1'], ls['R1'] = 'Parte', 'Valor'
