@@ -501,7 +501,7 @@ for r in range(PG[0], PG[1] + 1):
                    f'"⚠ Mês lançado 2 vezes","✓"))')
 pg.conditional_formatting.add(f'O{PG[0]}:O{PG[1]}', FormulaRule(formula=[f'LEFT(O{PG[0]},1)="⚠"'], fill=PatternFill('solid', fgColor='FEE2E2'),
                                                                   font=Font(name=FONTE, bold=True, color='B91C1C')))
-lista(pg, rng('Contratos', 'R', CT), f'E{PG[0]}:E{PG[1]}', 'Escolha um contrato da aba Contratos.')
+lista(pg, rng('Contratos', 'S', CT), f'E{PG[0]}:E{PG[1]}', 'Escolha um contrato da aba Contratos.')
 lista(pg, col_lista['formas'], f'J{PG[0]}:J{PG[1]}')
 pg.freeze_panes = f'E{PG[0]}'
 
@@ -634,7 +634,7 @@ for ref in ('D5', 'D6'):
 ex.merge_cells('E5:H5')
 seletor(ex, 'E5')
 seletor(ex, 'E6')
-lista(ex, rng('Contratos', 'R', CT), 'E5', 'Escolha um contrato da aba Contratos.')
+lista(ex, rng('Contratos', 'S', CT), 'E5', 'Escolha um contrato da aba Contratos.')
 ex['E6'] = hoje.year
 for col, w in zip('DEFGHIJ', [16, 13, 13, 13, 13, 5, 12]):
     ex.column_dimensions[col].width = w
@@ -777,7 +777,7 @@ seletor(rc, 'E6')
 rc['E6'].number_format = F_MES
 rc['F6'] = 'digite assim: 11/2026'
 rc['F6'].font = fonte(size=9, italic=True, color=SUAVE)
-lista(rc, rng('Contratos', 'R', CT), 'E5')
+lista(rc, rng('Contratos', 'S', CT), 'E5')
 aux = {
     'pos': f'=IF($E$5="","",IFERROR(MATCH($E$5,{rng("Contratos", "S", CT)},0),""))',
     'imovel': f'=IFERROR(INDEX({rng("Contratos", "D", CT)},S2),"")',
@@ -1536,6 +1536,13 @@ cores = {'Reajustes': LARANJA, 'Calcular reajuste': LARANJA, 'Gerar contrato': A
 for ws in wb.worksheets:
     ws.sheet_properties.tabColor = cores.get(ws.title, '64748B')
     ws.sheet_view.zoomScale = 100
+# conferência: toda lista de escolha aponta para a coluna-chave certa de cada cadastro
+CHAVE = {"'Contratos'": 'S', "'Imóveis'": 'D', "'Inquilinos'": 'D', "'Proprietários'": 'D'}
+for ws in wb.worksheets:
+    for dv in ws.data_validations.dataValidation:
+        aba = (dv.formula1 or '').split('!')[0]
+        if dv.type == 'list' and aba in CHAVE:
+            assert dv.formula1.split('!$')[1][0] == CHAVE[aba], f'lista errada em {ws.title} {dv.sqref}: {dv.formula1}'
 wb.active = 0
 from openpyxl.workbook.properties import CalcProperties  # noqa: E402
 wb.calculation = CalcProperties(fullCalcOnLoad=True)  # o Excel recalcula tudo ao abrir
