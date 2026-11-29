@@ -54,7 +54,7 @@ LISTAS = {
     'simnao': ['Sim', 'Não'],
     'civil': ['Solteiro(a)', 'Casado(a)', 'Divorciado(a)', 'Viúvo(a)', 'União estável'],
 }
-MENU = [('Painel', 'Painel'), ('Aluguéis do mês', 'Aluguéis do Mês'), ('Em aberto', 'Em aberto'),
+MENU = [('Painel', 'Painel'), ('Aluguéis do mês', 'Aluguéis do Mês'), ('Cobrança (WhatsApp)', 'Cobrança'), ('Em aberto', 'Em aberto'),
         ('Extrato do inquilino', 'Extrato'), ('Pagamentos', 'Pagamentos'), ('Contratos', 'Contratos'),
         ('Imóveis', 'Imóveis'), ('Inquilinos', 'Inquilinos'), ('Proprietários', 'Proprietários'),
         ('Reajustes', 'Reajustes'), ('Calcular reajuste', 'Calcular reajuste'), ('Gerar contrato', 'Gerar contrato'),
@@ -529,7 +529,7 @@ fim_am = AM0 + n_ct - 1
 layout(am, 'Aluguéis do Mês', 'Aluguéis do mês', 'Automático: cada contrato do mês escolhido no Painel, com situação, multa, juros e cobrança.', fim_am, 17, cabecalhos=False)
 am['D5'] = '="Mês: "&INDEX(Listas!$A$2:$A$13,' + MES_N + ')&" de "&' + ANO
 am['D5'].font = fonte(bold=True, size=13, color=VERDE_ESC)
-am['H5'] = 'Para trocar o mês, use o seletor do Painel. Clique em "Cobrar" para abrir o WhatsApp com a mensagem pronta.'
+am['H5'] = 'Mês: use o seletor do Painel. "Cobrar" envia uma mensagem curta; para a mensagem completa (multa e juros detalhados), use a aba Cobrança.'
 am['H5'].font = fonte(size=9, italic=True, color=SUAVE)
 cabecalho(am, AM0 - 1, [('D', 'Imóvel', 20), ('E', 'Inquilino', 22), ('F', 'Vencimento', 11), ('G', 'Valor previsto', 12),
                         ('H', 'Recebido', 12), ('I', 'Data do pagamento', 11), ('J', '', 4), ('K', 'Situação', 11),
@@ -1157,6 +1157,108 @@ gc.sheet_properties.pageSetUpPr.fitToPage = True
 destravar(gc, 'E5:I5', 'E6:F6', 'E7:F7', 'E8:F8', 'E9:F9', 'E10:F10', 'E11:F11', 'H6:I6', 'H7:I7', 'H8:I8', 'H9:I9', 'H10:I10', 'H11:I11')
 proteger(gc)
 
+# ----------------------------------------------------------------- Cobrança (mensagem completa para o WhatsApp)
+cb = wb.create_sheet('Cobrança')
+layout(cb, 'Cobrança', 'Mensagem de cobrança', 'Mensagem completa para o WhatsApp, com ou sem multa e juros. Copie e cole na conversa.', 40, 8, cabecalhos=False)
+cb.column_dimensions['D'].width = 24
+cb.column_dimensions['E'].width = 92
+cb.column_dimensions['F'].width = 4
+for ref, rot in [('D5', 'Contrato:'), ('D6', 'Mês de referência:'), ('D7', 'Cobrar multa e juros?')]:
+    cb[ref] = rot
+    cb[ref].font = fonte(bold=True)
+    cb[ref].alignment = Alignment(horizontal='right', vertical='center')
+for ref in ('E5', 'E6', 'E7'):
+    seletor(cb, ref)
+    cb[ref].alignment = Alignment(horizontal='left', vertical='center', indent=1)
+lista(cb, rng('Contratos', 'S', CT), 'E5', 'Escolha um contrato da aba Contratos.')
+lista(cb, '"Sim,Não"', 'E7')
+cb['E6'] = f'={INI}'
+cb['E6'].number_format = F_MES
+cb['E7'] = 'Sim'
+for letra in 'RSTU':
+    cb.column_dimensions[letra].hidden = True
+CB = lambda col: f'INDEX({rng("Contratos", col, CT)},$S$2)'  # noqa: E731
+aux_cb = {
+    2: f'=IF($E$5="","",IFERROR(MATCH($E$5,{rng("Contratos", "S", CT)},0),""))',
+    3: f'=IF($S$2="","",TRIM({CB("E")}))',                                   # inquilino
+    4: f'=IF($S$2="","",TRIM({CB("D")}))',                                   # imóvel
+    5: f'=IF(OR($S$2="",$E$6=""),"",DATE(YEAR($E$6),MONTH($E$6),MIN(N({CB("K")})+(N({CB("K")})=0),DAY(EOMONTH($E$6,0)))))',  # vencimento
+    6: f'=IF(S5="",0,IF(N({CB("F")})>S5,0,{valor_em("$E$5", "S5", f"N({CB(chr(73))})")}))',  # valor do mês
+    7: (f'=IF(S5="",0,SUMIFS({rng("Pagamentos", "G", PG)},{rng("Pagamentos", "E", PG)},$E$5,{rng("Pagamentos", "F", PG)},">="&DATE(YEAR(S5),MONTH(S5),1),'
+        f'{rng("Pagamentos", "F", PG)},"<="&EOMONTH(S5,0)))'),               # pago no mês
+    8: '=MAX(0,S6-S7)',                                                      # falta
+    9: '=IF(OR(S5="",S8=0),0,MAX(0,TODAY()-S5))',                            # dias de atraso
+    10: f'=IF(S9=0,0,ROUND(S8*N({CB("P")}),2))',                             # multa
+    11: f'=IF(S9=0,0,ROUND(S8*N({CB("Q")})/30*S9,2))',                       # juros
+    12: '=IF($E$7="Não",S8,S8+S10+S11)',                                     # total
+    13: f'=IF($S$2="","",IFERROR(INDEX({rng("Inquilinos", "G", INQ)},MATCH({CB("E")},{rng("Inquilinos", "D", INQ)},0))&"",""))',  # fone
+    14: f'=IF($S$2="","",IFERROR(INDEX({rng("Imóveis", "K", IM)},MATCH({CB("D")},{rng("Imóveis", "D", IM)},0))&"",""))',  # dono
+    15: f'=IF(S14="","",IFERROR(TRIM(INDEX({rng("Proprietários", "L", PR)},MATCH(S14,{rng("Proprietários", "D", PR)},0))&""),""))',  # PIX
+    16: '=IF($S$2="","",IF(S6=0,"Sem aluguel",IF(S8=0,"Pago",IF(S9>0,"Atrasado","A vencer"))))',  # situação
+    17: '=IF(S5="","",LOWER(INDEX(Listas!$A$2:$A$13,MONTH(S5)))&"/"&YEAR(S5))',  # mês por extenso
+    18: '=IF(S3="","",LEFT(S3,FIND(" ",S3&" ")-1))',                         # primeiro nome
+    19: f'=IF($S$2="","",FIXED(N({CB("P")})*100,IF(N({CB("P")})*100=INT(N({CB("P")})*100),0,2))&"%")',
+    20: f'=IF($S$2="","",FIXED(N({CB("Q")})*100,IF(N({CB("Q")})*100=INT(N({CB("Q")})*100),0,2))&"%")',
+}
+for k, f in aux_cb.items():
+    cb[f'S{k}'] = f
+cb['S5'].number_format = F_DATA
+com = 'AND($E$7<>"Não",S16="Atrasado")'
+linhas_msg = [
+    '=IF(S3="","","Olá, "&S18&"! Tudo bem?")',
+    '=" "',
+    ('=IF(S16="Atrasado","Consta em aberto o aluguel de "&S17&" do imóvel "&S4&", que venceu em "&' + data_txt('S5') +
+     '&" ("&S9&IF(S9=1," dia"," dias")&" de atraso).",IF(S16="A vencer","Passando para lembrar do aluguel de "&S17&" do imóvel "&S4&", com vencimento em "&'
+     + data_txt('S5') + '&".",IF(S16="Pago","O aluguel de "&S17&" do imóvel "&S4&" já está pago. Obrigado!","")))'),
+    '=IF(OR(S16="Atrasado",S16="A vencer")," ","")',
+    '=IF(OR(S16="Atrasado",S16="A vencer"),"Valor do aluguel: R$ "&FIXED(S8,2),"")',
+    f'=IF(AND({com},S10>0),"Multa por atraso ("&S19&"): R$ "&FIXED(S10,2),"")',
+    f'=IF(AND({com},S11>0),"Juros ("&S20&" ao mês, "&S9&IF(S9=1," dia"," dias")&"): R$ "&FIXED(S11,2),"")',
+    f'=IF({com},"*Total para pagamento hoje: R$ "&FIXED(S12,2)&"*",IF(OR(S16="Atrasado",S16="A vencer"),"*Total: R$ "&FIXED(S8,2)&"*",""))',
+    '=IF(AND(S15<>"",OR(S16="Atrasado",S16="A vencer"))," ","")',
+    '=IF(AND(S15<>"",OR(S16="Atrasado",S16="A vencer")),"Pagamento via PIX: "&S15&IF(S14="",""," ("&TRIM(S14)&")"),"")',
+    '=IF(OR(S16="Atrasado",S16="A vencer")," ","")',
+    '=IF(OR(S16="Atrasado",S16="A vencer"),"Se já pagou, por favor desconsidere e me envie o comprovante. Obrigado!","")',
+]
+# T = linhas (vazias são puladas); U = contagem acumulada; a mensagem mostra só as linhas preenchidas, sem buracos
+for i, f in enumerate(linhas_msg):
+    r = 2 + i
+    cb[f'T{r}'] = f
+    cb[f'U{r}'] = f'=IF(T{r}="",0,1)+N(U{r - 1})' if i else f'=IF(T{r}="",0,1)'
+cb['D9'] = 'Situação:'
+cb['D9'].font = fonte(bold=True)
+cb['D9'].alignment = Alignment(horizontal='right')
+cb['E9'] = ('=IF(S2="","Escolha o contrato acima.",IF(S16="Sem aluguel","Este contrato não tem aluguel neste mês.",S16&IF(S16="Atrasado"," há "&S9&" dia(s) · aluguel R$ "&FIXED(S8,2)'
+            '&" · multa R$ "&FIXED(S10,2)&" · juros R$ "&FIXED(S11,2)&" · total R$ "&FIXED(S8+S10+S11,2),IF(S16="A vencer"," · R$ "&FIXED(S8,2)&" · vence em "&' + data_txt('S5') + ',""))))')
+cb['E9'].font = fonte(bold=True, color='B91C1C')
+cb['D11'] = 'Mensagem'
+cb['D11'].font = fonte(bold=True, size=12)
+caixa(cb, f'E11:E{11 + len(linhas_msg) + 1}', cor_fundo='DCF8C6', cor_borda='A7D7A0')
+for k in range(len(linhas_msg)):
+    r = 12 + k
+    cb[f'E{r}'] = f'=IFERROR(INDEX($T$2:$T${1 + len(linhas_msg)},MATCH({k + 1},$U$2:$U${1 + len(linhas_msg)},0)),"")'
+    cb[f'E{r}'].font = fonte(size=11, color='111B21')
+    cb[f'E{r}'].alignment = Alignment(indent=1, vertical='center')
+    cb.row_dimensions[r].height = 18
+fim_msg = 12 + len(linhas_msg)
+cb['E14'].alignment = Alignment(indent=1, vertical='center', wrap_text=True)  # 3ª linha = frase principal (longa)
+cb.row_dimensions[14].height = 34
+cb['S22'] = f'=IF(S13="","","https://wa.me/55"&S13)'
+cb[f'E{fim_msg + 1}'] = f'=IF($S$2="","",HYPERLINK(IF(S13="","https://wa.me/",S22),"▶ Abrir conversa no WhatsApp"&IF(S13="",""," ("&S13&")")))'
+cb[f'E{fim_msg + 1}'].font = fonte(size=12, bold=True, color='15803D', underline='single')
+cb.row_dimensions[fim_msg + 1].height = 26
+cb[f'E{fim_msg + 2}'] = (f'Como enviar: 1) clique em "Abrir conversa no WhatsApp"; 2) volte aqui, selecione as linhas verdes da mensagem '
+                         f'(E12 até E{fim_msg - 1}) e copie (Ctrl+C); 3) cole na conversa (Ctrl+V) e envie.')
+cb[f'E{fim_msg + 2}'].font = fonte(size=9, italic=True, color=SUAVE)
+cb[f'E{fim_msg + 2}'].alignment = Alignment(wrap_text=True, vertical='top')
+cb.row_dimensions[fim_msg + 2].height = 30
+cb[f'E{fim_msg + 3}'] = 'No WhatsApp, o texto entre asteriscos (*Total*) aparece em negrito. Se o inquilino não tiver WhatsApp cadastrado, o botão abre o WhatsApp para você escolher o contato.'
+cb[f'E{fim_msg + 3}'].font = fonte(size=9, italic=True, color=SUAVE)
+cb[f'E{fim_msg + 3}'].alignment = Alignment(wrap_text=True, vertical='top')
+cb.row_dimensions[fim_msg + 3].height = 30
+destravar(cb, 'E5', 'E6', 'E7')
+proteger(cb)
+
 # ----------------------------------------------------------------- Painel (dashboard)
 pn = wb.create_sheet('Painel', 0)
 layout(pn, 'Painel', 'Painel', 'Resumo do mês escolhido, atrasos e avisos.', 48, 20, cabecalhos=False)
@@ -1352,7 +1454,8 @@ passos = [
           'WhatsApp com a mensagem pronta.', 'Aluguéis do Mês'),
     ('7', 'Pagamentos: ao receber, lance a data, escolha o contrato, o mês de referência (ex.: 11/2026) e o valor. Multa e juros vão em '
           'coluna própria. A coluna Conferência avisa se o mesmo mês foi lançado duas vezes.', 'Pagamentos'),
-    ('8', 'Em aberto: quem está devendo somando todos os meses, com botão para cobrar o total.', 'Em aberto'),
+    ('8', 'Cobrança: escolha o contrato, o mês e se quer cobrar multa e juros. Sai a mensagem completa (valor, multa, juros, total e PIX) '
+          'para copiar e colar no WhatsApp. Em aberto: quem está devendo somando todos os meses.', 'Cobrança'),
     ('9', 'Extrato do inquilino: escolha o contrato e o ano e veja mês a mês o que foi pago.', 'Extrato'),
     ('10', 'Despesas: lance IPTU, condomínio, manutenção… e marque se é dedutível no Imposto de Renda.', 'Despesas'),
     ('11', 'Recibo: escolha o contrato e o mês e imprima ou salve em PDF (com o valor por extenso).', 'Recibo'),
@@ -1464,6 +1567,7 @@ gc['E5'] = 'Casa Exemplo | Inquilina Exemplo Ana'
 gc['E8'] = 4500
 rc['E6'] = mes_antes(1)
 ex['E5'] = 'Apto Exemplo | Inquilino Exemplo Bruno'
+cb['E5'] = 'Apto Exemplo | Inquilino Exemplo Bruno'
 
 if VAZIA:  # tira os exemplos: deixa só a estrutura e as fórmulas
     entradas = {pr: ('DEFGHIJKLMN', PR), im: ('DEFGHIJKLMN', IM), iq: ('DEFGHIJKLM', INQ), ct: ('DEFGIKLMPQR', CT),
@@ -1472,7 +1576,7 @@ if VAZIA:  # tira os exemplos: deixa só a estrutura e as fórmulas
         for col in cols:
             for r in range(faixa[0], faixa[1] + 1):
                 ws[f'{col}{r}'].value = None
-    for ws, refs in ((rc, ('E5', 'E6')), (cr, ('E5', 'E7')), (gc, ('E5', 'E8')), (ex, ('E5',))):
+    for ws, refs in ((cb, ('E5',)), (rc, ('E5', 'E6')), (cr, ('E5', 'E7')), (gc, ('E5', 'E8')), (ex, ('E5',))):
         for ref in refs:
             ws[ref].value = None
 
@@ -1530,12 +1634,12 @@ for ws in wb.worksheets:
                 c.value = sem_maxifs(c.value)
 
 # ================================================================= ordem, cores e gravação
-ordem = ['Painel', 'Como usar', 'Aluguéis do Mês', 'Em aberto', 'Extrato', 'Pagamentos', 'Contratos', 'Imóveis', 'Inquilinos',
+ordem = ['Painel', 'Como usar', 'Aluguéis do Mês', 'Cobrança', 'Em aberto', 'Extrato', 'Pagamentos', 'Contratos', 'Imóveis', 'Inquilinos',
          'Proprietários', 'Reajustes', 'Calcular reajuste', 'Gerar contrato', 'Despesas', 'Relatório IR', 'Recibo', 'Listas']
 ordem = [n for n in ordem if n in wb.sheetnames]
 assert len(ordem) == len(wb.sheetnames), set(wb.sheetnames) - set(ordem)
 wb._sheets = [wb[n] for n in ordem]
-cores = {'Reajustes': LARANJA, 'Calcular reajuste': LARANJA, 'Gerar contrato': AZUL, 'Painel': VERDE_ESC, 'Como usar': 'FACC15', 'Aluguéis do Mês': VERDE, 'Em aberto': VERMELHO, 'Extrato': VERDE,
+cores = {'Cobrança': '16A34A', 'Reajustes': LARANJA, 'Calcular reajuste': LARANJA, 'Gerar contrato': AZUL, 'Painel': VERDE_ESC, 'Como usar': 'FACC15', 'Aluguéis do Mês': VERDE, 'Em aberto': VERMELHO, 'Extrato': VERDE,
          'Pagamentos': VERDE, 'Relatório IR': ROXO, 'Recibo': ROXO, 'Despesas': VERMELHO}
 for ws in wb.worksheets:
     ws.sheet_properties.tabColor = cores.get(ws.title, '64748B')
