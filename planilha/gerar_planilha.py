@@ -54,11 +54,11 @@ LISTAS = {
     'simnao': ['Sim', 'Não'],
     'civil': ['Solteiro(a)', 'Casado(a)', 'Divorciado(a)', 'Viúvo(a)', 'União estável'],
 }
-MENU = [('📊  Painel', 'Painel'), ('📅  Aluguéis do mês', 'Aluguéis do Mês'), ('⚠️  Em aberto', 'Em aberto'),
-        ('🧾  Extrato do inquilino', 'Extrato'), ('💰  Pagamentos', 'Pagamentos'), ('📄  Contratos', 'Contratos'),
-        ('🏠  Imóveis', 'Imóveis'), ('👤  Inquilinos', 'Inquilinos'), ('🤝  Proprietários', 'Proprietários'),
-        ('🔁  Reajustes', 'Reajustes'), ('🧮  Calcular reajuste', 'Calcular reajuste'), ('📝  Gerar contrato', 'Gerar contrato'),
-        ('💸  Despesas', 'Despesas'), ('📈  Relatório IR', 'Relatório IR'), ('🖨️  Recibo', 'Recibo'), ('❓  Como usar', 'Como usar')]
+MENU = [('Painel', 'Painel'), ('Aluguéis do mês', 'Aluguéis do Mês'), ('Em aberto', 'Em aberto'),
+        ('Extrato do inquilino', 'Extrato'), ('Pagamentos', 'Pagamentos'), ('Contratos', 'Contratos'),
+        ('Imóveis', 'Imóveis'), ('Inquilinos', 'Inquilinos'), ('Proprietários', 'Proprietários'),
+        ('Reajustes', 'Reajustes'), ('Calcular reajuste', 'Calcular reajuste'), ('Gerar contrato', 'Gerar contrato'),
+        ('Despesas', 'Despesas'), ('Relatório IR', 'Relatório IR'), ('Recibo', 'Recibo'), ('Como usar', 'Como usar')]
 
 # células auxiliares na aba Listas
 MES_N, ANO, INI, FIM = 'Listas!$K$2', 'Listas!$K$3', 'Listas!$K$4', 'Listas!$K$5'
@@ -118,12 +118,21 @@ def destravar(ws, *refs):
 
 
 def seletor(ws, ref):
+    """Caixa de escolha com borda verde (contorna a caixa mesclada inteira)."""
+    m = Side('medium', color=VERDE)
+    mescla = next((f for f in ws.merged_cells.ranges if f.coord.split(':')[0] == ref), None)
+    if mescla:
+        for linha in ws[mescla.coord]:
+            for cel in linha:
+                cel.fill = PatternFill('solid', fgColor=BRANCO)
+                cel.border = Border(top=m, bottom=m, left=m if cel.column == mescla.min_col else None,
+                                    right=m if cel.column == mescla.max_col else None)
     c = ws[ref]
     c.font = fonte(bold=True, size=12, color=VERDE_ESC)
     c.fill = PatternFill('solid', fgColor=BRANCO)
     c.alignment = Alignment(horizontal='center', vertical='center')
-    m = Side('medium', color=VERDE)
-    c.border = Border(left=m, right=m, top=m, bottom=m)
+    if not mescla:
+        c.border = Border(left=m, right=m, top=m, bottom=m)
 
 
 def enc(expr):
@@ -275,7 +284,7 @@ def layout(ws, ativo, titulo, subtitulo, ultima_linha, ultima_col=20, cabecalhos
 
 
 def legenda(ws, ref='D5'):
-    ws[ref] = '☐ Branco = você preenche      ▣ Cinza = automático (não digite)'
+    ws[ref] = 'Células brancas = você preenche   ·   Células cinzas = automáticas (não digite)'
     ws[ref].font = fonte(size=9, italic=True, color=SUAVE)
 
 
@@ -313,7 +322,7 @@ def status_cores(ws, faixa_ref, primeira):
 
 def icone(celula):
     return (f'IF({celula}="Pago","✅",IF({celula}="Atrasado","❌",IF({celula}="Em aberto","⏳",'
-            f'IF({celula}="A vencer","⏳",IF({celula}="Parcial","🟡","")))))')
+            f'IF({celula}="A vencer","⏳",IF({celula}="Parcial","◐","")))))')
 
 
 # ================================================================= início
@@ -445,7 +454,7 @@ ct.freeze_panes = f'F{CT[0]}'
 rj = wb.create_sheet('Reajustes')
 layout(rj, 'Reajustes', 'Histórico de reajustes', 'Lance cada reajuste aqui. O novo valor vale a partir do primeiro vencimento na data do reajuste ou depois.', RJ[1], 14)
 legenda(rj)
-rj['H5'] = '=HYPERLINK("#' + q('Calcular reajuste') + '!A1","🧮 Calcular o novo valor e gerar a carta →")'
+rj['H5'] = '=HYPERLINK("#' + q('Calcular reajuste') + '!A1","Calcular o novo valor e gerar a carta →")'
 rj['H5'].font = fonte(size=9, bold=True, color=VERDE, underline='single')
 cabecalho(rj, CAB, [('D', 'Data do reajuste', 12), ('E', 'Contrato', 34), ('F', 'Índice usado', 14), ('G', 'Variação aplicada (%)', 11),
                     ('H', 'Novo valor do aluguel', 14), ('I', 'Valor anterior', 13), ('J', 'Aumento', 12), ('K', 'Conferência', 20)])
@@ -517,7 +526,7 @@ am = wb.create_sheet('Aluguéis do Mês')
 n_ct = CT[1] - CT[0] + 1
 fim_am = AM0 + n_ct - 1
 layout(am, 'Aluguéis do Mês', 'Aluguéis do mês', 'Automático: cada contrato do mês escolhido no Painel, com situação, multa, juros e cobrança.', fim_am, 17, cabecalhos=False)
-am['D5'] = '="📅  "&INDEX(Listas!$A$2:$A$13,' + MES_N + ')&" de "&' + ANO
+am['D5'] = '="Mês: "&INDEX(Listas!$A$2:$A$13,' + MES_N + ')&" de "&' + ANO
 am['D5'].font = fonte(bold=True, size=13, color=VERDE_ESC)
 am['H5'] = 'Para trocar o mês, use o seletor do Painel. Clique em "Cobrar" para abrir o WhatsApp com a mensagem pronta.'
 am['H5'].font = fonte(size=9, italic=True, color=SUAVE)
@@ -558,13 +567,13 @@ for i in range(n_ct):
     am[f'T{r}'] = f'=IF(OR(K{r}="Atrasado",K{r}="Em aberto",K{r}="Parcial"),{link_whats(f"S{r}", ini_msg + "&" + imovel + "&" + sem, ini_msg + "&" + sem)},"")'
     am[f'U{r}'] = f'=IF(K{r}="Atrasado",{link_whats(f"S{r}", ini_msg + "&" + imovel + "&" + com, ini_msg + "&" + com)},"")'
     am[f'V{r}'] = f'=IF($R{r}=1,MAX(0,G{r}-H{r}),0)'
-    am[f'O{r}'] = f'=IF(T{r}="","",HYPERLINK(T{r},IF(K{r}="Em aberto","💬 Lembrar","💬 Cobrar")))'
-    am[f'P{r}'] = f'=IF(U{r}="","",HYPERLINK(U{r},"💬 c/ juros"))'
+    am[f'O{r}'] = f'=IF(T{r}="","",HYPERLINK(T{r},IF(K{r}="Em aberto","Lembrar","Cobrar")))'
+    am[f'P{r}'] = f'=IF(U{r}="","",HYPERLINK(U{r},"Cobrar c/ juros"))'
     for letra, fmt in [('D', None), ('E', None), ('F', F_DATA), ('G', F_MOEDA), ('H', F_MOEDA), ('I', F_DATA), ('J', None), ('K', None),
                        ('L', '0'), ('M', F_MOEDA), ('N', F_MOEDA), ('O', None), ('P', None)]:
         cel = am[f'{letra}{r}']
         cel.fill = PatternFill('solid', fgColor=BRANCO)
-        cel.font = fonte(color='15803D', bold=True) if letra in 'OP' else fonte()
+        cel.font = fonte(color='15803D', bold=True, underline='single') if letra in 'OP' else (Font(name='Segoe UI Symbol', size=11) if letra == 'J' else fonte())
         cel.border = Border(bottom=fina)
         if fmt:
             cel.number_format = fmt
@@ -601,7 +610,7 @@ for k in range(n_ct):
     longo = f'"Olá, "&{nome}&"! Consta em aberto o valor de R$ "&FIXED(H{r},2)&" de aluguel do imóvel "&LEFT(E{r},22)&". Podemos combinar o pagamento?"'
     curto = f'"Olá, "&{nome}&"! Consta em aberto o valor de R$ "&FIXED(H{r},2)&" de aluguel. Podemos combinar o pagamento?"'
     ea[f'T{r}'] = f'=IF($R{r}="","",{link_whats(f"S{r}", longo, curto)})'
-    ea[f'I{r}'] = f'=IF(T{r}="","",HYPERLINK(T{r},"💬 Cobrar"))'
+    ea[f'I{r}'] = f'=IF(T{r}="","",HYPERLINK(T{r},"Cobrar"))'
     for letra, fmt in [('D', None), ('E', None), ('F', F_MOEDA), ('G', '0'), ('H', F_MOEDA), ('I', None)]:
         cel = ea[f'{letra}{r}']
         cel.fill = PatternFill('solid', fgColor=BRANCO)
@@ -641,7 +650,11 @@ for rot_ref, rot, valor, val_ref in info:
     ex[rot_ref].font = fonte(size=8, bold=True, color=SUAVE)
     ex[val_ref] = valor
     ex[val_ref].font = fonte(size=12, bold=True, color='B91C1C' if 'SALDO' in rot else ESCURO)
+for faixa in ('D9:F9', 'G9:J9', 'D11:E11', 'F11:G11', 'H11:J11'):
+    ex.merge_cells(faixa)
 ex['D11'].number_format = ex['H11'].number_format = F_MOEDA
+for ref in ('D9', 'G9', 'D11', 'F11', 'H11'):
+    ex[ref].alignment = Alignment(horizontal='left', vertical='center')
 cabecalho(ex, 14, [('D', 'Mês', 16), ('E', 'Vencimento', 13), ('F', 'Valor previsto', 13), ('G', 'Pago', 13), ('H', 'Data do pagamento', 13),
                    ('I', '', 5), ('J', 'Situação', 12)])
 for m in range(12):
@@ -662,7 +675,7 @@ for m in range(12):
         cel = ex[f'{letra}{r}']
         cel.fill = PatternFill('solid', fgColor=BRANCO)
         cel.border = Border(bottom=fina)
-        cel.font = fonte(bold=(letra == 'D'))
+        cel.font = Font(name='Segoe UI Symbol', size=11) if letra == 'I' else fonte(bold=(letra == 'D'))
         if fmt:
             cel.number_format = fmt
         if letra in 'IJ':
@@ -894,7 +907,7 @@ cr['D14'] = '=IF(S6="","Escolha o contrato e digite a variação.","Vale a parti
 cr['D14'].font = fonte(size=9, bold=True, color=VERDE_ESC)
 cr['D14'].alignment = Alignment(wrap_text=True, vertical='center')
 cr.row_dimensions[14].height = 30
-cr['D15'] = f'=HYPERLINK("#{q("Reajustes")}!A1","🔁 Ir para Reajustes e registrar →")'
+cr['D15'] = f'=HYPERLINK("#{q("Reajustes")}!A1","Ir para Reajustes e registrar →")'
 cr['D15'].font = fonte(size=9, bold=True, color=VERDE, underline='single')
 # carta
 cr['D17'] = 'Carta de reajuste (para imprimir: Arquivo → Imprimir)'
@@ -1144,7 +1157,7 @@ layout(pn, 'Painel', 'Painel', 'Resumo do mês escolhido, atrasos e avisos.', 48
 LARG = [12, 12, 12, 2, 12, 12, 12, 2, 12, 12, 12, 2, 12, 12, 12, 2]
 for col, w in zip('DEFGHIJKLMNOPQRS', LARG):
     pn.column_dimensions[col].width = w
-pn['D5'] = '📅  Período'
+pn['D5'] = 'Período:'
 pn['D5'].font = fonte(bold=True, size=11)
 pn['D5'].alignment = Alignment(vertical='center')
 pn['E5'] = MESES[hoje.month - 1]
@@ -1167,14 +1180,14 @@ pn['J5'].alignment = Alignment(vertical='center')
 AMR = lambda col: f"{q('Aluguéis do Mês')}!${col}${AM0}:${col}${fim_am}"  # noqa: E731
 desp_mes = f'SUMIFS({rng("Despesas", "H", DP)},{rng("Despesas", "D", DP)},">="&{INI},{rng("Despesas", "D", DP)},"<="&{FIM})'
 CARDS = [
-    (7, 'D', '💵', 'PREVISTO NO MÊS', f'=SUM({AMR("G")})', f'=COUNTIF({AMR("R")},1)&" aluguel(éis) no mês"', VERDE_ESC, F_MOEDA),
+    (7, 'D', '∑', 'PREVISTO NO MÊS', f'=SUM({AMR("G")})', f'=COUNTIF({AMR("R")},1)&" aluguel(éis) no mês"', VERDE_ESC, F_MOEDA),
     (7, 'H', '✅', 'RECEBIDO', f'=SUM({AMR("H")})', f'=COUNTIF({AMR("K")},"Pago")&" pago(s)"', VERDE_OK, F_MOEDA),
     (7, 'L', '⏳', 'FALTA RECEBER', f'=SUM({AMR("V")})', f'=COUNTIF({AMR("K")},"Em aberto")+COUNTIF({AMR("K")},"Parcial")&" a vencer"', LARANJA, F_MOEDA),
     (7, 'P', '❌', 'ATRASADOS NO MÊS', f'=SUMIF({AMR("K")},"Atrasado",{AMR("V")})', f'=COUNTIF({AMR("K")},"Atrasado")&" atrasado(s)"', VERMELHO, F_MOEDA),
-    (13, 'D', '⚠️', 'EM ABERTO (TODOS OS MESES)', f'=SUM({rng("Contratos", "V", CT)})', f'=COUNTIF({rng("Contratos", "V", CT)},">0")&" contrato(s) devendo"', VERMELHO, F_MOEDA),
-    (13, 'H', '💸', 'DESPESAS DO MÊS', f'={desp_mes}', '="lançadas na aba Despesas"', ROXO, F_MOEDA),
-    (13, 'L', '📈', 'RESULTADO DO MÊS', f'=SUM({AMR("H")})-{desp_mes}', '="recebido − despesas"', VERDE_ESC, F_MOEDA),
-    (13, 'P', '🏠', 'OCUPAÇÃO', f'=IFERROR(COUNTIF({rng("Imóveis", "O", IM)},"Alugado")/COUNTA({rng("Imóveis", "D", IM)}),0)',
+    (13, 'D', '⚠', 'EM ABERTO (TODOS OS MESES)', f'=SUM({rng("Contratos", "V", CT)})', f'=COUNTIF({rng("Contratos", "V", CT)},">0")&" contrato(s) devendo"', VERMELHO, F_MOEDA),
+    (13, 'H', '▼', 'DESPESAS DO MÊS', f'={desp_mes}', '="lançadas na aba Despesas"', ROXO, F_MOEDA),
+    (13, 'L', '▲', 'RESULTADO DO MÊS', f'=SUM({AMR("H")})-{desp_mes}', '="recebido − despesas"', VERDE_ESC, F_MOEDA),
+    (13, 'P', '⌂', 'OCUPAÇÃO', f'=IFERROR(COUNTIF({rng("Imóveis", "O", IM)},"Alugado")/COUNTA({rng("Imóveis", "D", IM)}),0)',
      f'=COUNTIF({rng("Imóveis", "O", IM)},"Alugado")&" alugado(s) · "&COUNTIF({rng("Imóveis", "O", IM)},"Vago")&" vago(s)"', AZUL, '0%'),
 ]
 for lin, col, ic, titulo, valor, detalhe, cor, fmt in CARDS:
@@ -1185,7 +1198,7 @@ for lin, col, ic, titulo, valor, detalhe, cor, fmt in CARDS:
         b = pn[f'{cc}{lin + 1}'].border
         pn[f'{cc}{lin + 1}'].border = Border(left=b.left, right=b.right, top=Side('thick', color=cor))
     pn[f'{col}{lin + 1}'] = ic
-    pn[f'{col}{lin + 1}'].font = fonte(size=16)
+    pn[f'{col}{lin + 1}'].font = Font(name='Segoe UI Symbol', size=16, bold=True, color=cor)
     pn[f'{col}{lin + 1}'].alignment = Alignment(horizontal='center', vertical='center')
     pn.merge_cells(f'{c1}{lin + 1}:{c2}{lin + 1}')
     pn[f'{c1}{lin + 1}'] = titulo
@@ -1261,13 +1274,14 @@ barras.x_axis.delete = False
 barras.y_axis.delete = False
 barras.y_axis.numFmt = '#,##0'
 barras.y_axis.majorGridlines = None
+barras.y_axis.scaling.min = 0
 barras.gapWidth = 60
 barras.height, barras.width = 6.8, 21.3
 barras.visible_cells_only = False
 pn.add_chart(barras, 'H21')
 
-pn['D35'] = '⚠️  Maiores valores em aberto'
-pn['L35'] = '🔔  Avisos de contratos'
+pn['D35'] = 'Maiores valores em aberto'
+pn['L35'] = 'Avisos de contratos'
 for ref in ('D35', 'L35'):
     pn[ref].font = fonte(bold=True, size=12)
 for ref, texto in [('D36', 'Inquilino'), ('G36', 'Imóvel'), ('I36', 'Em aberto'), ('L36', 'Inquilino'), ('O36', 'Aviso')]:
@@ -1284,7 +1298,7 @@ for k in range(5):
     t, u = f'Listas!$T${2 + k}', f'Listas!$U${2 + k}'
     for faixa in (f'D{r}:F{r}', f'G{r}:H{r}', f'I{r}:J{r}', f'L{r}:N{r}', f'O{r}:R{r}'):
         pn.merge_cells(faixa)
-    pn[f'D{r}'] = f'=IF({t}="",IF({k}=0,"Ninguém devendo 🎉",""),INDEX({rng("Contratos", "E", CT)},{t}))'
+    pn[f'D{r}'] = f'=IF({t}="",IF({k}=0,"Ninguém devendo",""),INDEX({rng("Contratos", "E", CT)},{t}))'
     pn[f'G{r}'] = f'=IF({t}="","",INDEX({rng("Contratos", "D", CT)},{t}))'
     pn[f'I{r}'] = f'=IF({t}="","",INDEX({rng("Contratos", "V", CT)},{t}))'
     pn[f'L{r}'] = f'=IF({u}="",IF({k}=0,"Nenhum aviso no momento",""),INDEX({rng("Contratos", "E", CT)},{u}))'
@@ -1301,7 +1315,7 @@ pn['D42'] = f'=HYPERLINK("#{q("Em aberto")}!A1","Ver todos os valores em aberto 
 pn['L42'] = f'=HYPERLINK("#{q("Contratos")}!U8","Ver os contratos →")'
 for ref in ('D42', 'L42'):
     pn[ref].font = fonte(size=9, bold=True, color=VERDE, underline='single')
-pn['D45'] = ('Primeira vez? Comece pela aba ❓ Como usar.' if VAZIA else
+pn['D45'] = ('Primeira vez? Comece pela aba Como usar.' if VAZIA else
              'Os dados que vêm preenchidos são EXEMPLOS: apague-os antes de usar (ou use o arquivo EM BRANCO).')
 pn['P2'] = 'LICENCIADO PARA'
 pn['P2'].font = fonte(size=8, bold=True, color=SUAVE)
