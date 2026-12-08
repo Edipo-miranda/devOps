@@ -8,6 +8,9 @@ export function mensagemDeErro(erro: unknown): string {
     return 'Não foi possível conectar ao servidor. Verifique sua internet e a URL do Supabase.'
   }
   if (/Invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.'
+  if (e.code === 'user_banned' || /user is banned|banned/i.test(msg)) {
+    return 'Seu acesso está suspenso no momento. Seus dados continuam guardados. Para reativar, fale com o suporte.'
+  }
   if (/Email not confirmed/i.test(msg)) return 'Confirme seu e-mail antes de entrar (veja sua caixa de entrada).'
   if (/rate limit|too many requests/i.test(msg)) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
   if (/Email address .* not authorized|not authorized to send/i.test(msg)) {
