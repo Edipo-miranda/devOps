@@ -9,7 +9,7 @@ export function mensagemDeErro(erro: unknown): string {
   }
   if (/Invalid login credentials/i.test(msg)) return 'E-mail ou senha incorretos.'
   if (e.code === 'user_banned' || /user is banned|banned/i.test(msg)) {
-    return 'Não foi possível entrar agora. Se o problema continuar, fale com o suporte.'
+    return 'Não foi possível entrar agora. Tente de novo mais tarde.'
   }
   if (/Email not confirmed/i.test(msg)) return 'Confirme seu e-mail antes de entrar (veja sua caixa de entrada).'
   if (/rate limit|too many requests/i.test(msg)) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
