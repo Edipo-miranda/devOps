@@ -1445,7 +1445,7 @@ for faixa, txt, aba, fundo_, cor in botoes:
 IN.row_dimensions[35].height = 20
 put(IN, 'B35', '="Licenciado para: "&Painel!$T$6', 10, 'CBD5E1', True, '0B1220')
 IN.merge_cells('B35:F35')
-put(IN, 'H35', 'Funciona no Excel (Windows e Mac), Excel online e Google Planilhas · 100% fórmulas, sem macros', 9, '94A3B8', it=True, fundo='0B1220', h='right')
+put(IN, 'H35', 'Para Microsoft Excel 2010 ou mais novo (Windows e Mac) · 100% fórmulas, sem macros', 9, '94A3B8', it=True, fundo='0B1220', h='right')
 IN.merge_cells('H35:O35')
 IN.sheet_view.zoomScale = 85
 
@@ -1491,7 +1491,7 @@ dicas = [
     'Pagamento de fatura: tipo "Pagamento de fatura", conta de onde saiu o dinheiro e, em Destino, o cartão.',
     'Transferência entre suas contas não é gasto: use o tipo "Transferência" com a conta de origem e a de destino.',
     'Rendimento da poupança ou diferença no saldo: tipo "Ajuste de saldo" (valor positivo ou negativo).',
-    'Funciona no Excel (Windows e Mac), no Excel online e no Google Planilhas.',
+    'Feita para o Microsoft Excel 2010 ou mais novo (Windows e Mac). No Google Planilhas as listas, os ícones e alguns gráficos não funcionam.',
 ]
 for i, t in enumerate(dicas):
     put(CU, f'C{r + 1 + i}', '•  ' + t, 10, C['tinta'], quebra=True, v='top')
@@ -1501,11 +1501,11 @@ for i, t in enumerate(dicas):
 # ================================================================== dados de exemplo
 if EXEMPLO:
     random.seed(7)
-    contas = [('Nubank', 'Conta corrente', 1850), ('Itaú', 'Conta corrente', 620), ('Carteira', 'Dinheiro', 180), ('Poupança Caixa', 'Poupança', 3000),
-              ('Tesouro Direto', 'Investimento', 5200)]
+    contas = [('Conta principal', 'Conta corrente', 1850), ('Conta freelas', 'Conta corrente', 620), ('Carteira', 'Dinheiro', 180), ('Poupança', 'Poupança', 3000),
+              ('Investimentos', 'Investimento', 5200)]
     for i, (n, t, s) in enumerate(contas):
         CO[f'B{CT0 + i}'], CO[f'C{CT0 + i}'], CO[f'D{CT0 + i}'] = n, t, s
-    cartoes = [('Nubank Roxinho', 4500, 3, 10), ('Inter Gold', 2500, 25, 5)]
+    cartoes = [('Cartão Roxo', 4500, 3, 10), ('Cartão Laranja', 2500, 25, 5)]
     for i, (n, lim, fe, ve) in enumerate(cartoes):
         KC[f'B{K0 + i}'], KC[f'C{K0 + i}'], KC[f'D{K0 + i}'], KC[f'E{K0 + i}'] = n, lim, fe, ve
     CART = {n: (fe, ve) for n, _, fe, ve in cartoes}
@@ -1531,44 +1531,44 @@ if EXEMPLO:
     freelas = {7: [1200, 900], 8: [800, 650], 9: [1500, 450, 380], 10: [1100, 600], 11: [950, 950], 12: [700, 500]}
     for mes in range(7, 13):
         D = lambda dia: date(2026, mes, dia)
-        lanc(D(5), 'Salário', 'Receita', 'Salário', 'Nubank', 3200)
+        lanc(D(5), 'Salário', 'Receita', 'Salário', 'Conta principal', 3200)
         for j, v in enumerate(freelas[mes]):
-            lanc(D(8 + j * 7), ['Site para cliente', 'Manutenção de site', 'Arte para redes sociais'][j % 3], 'Receita', 'Freelas e serviços', 'Itaú', v)
-        lanc(D(5), 'Aluguel', 'Despesa', 'Moradia', 'Nubank', 1350)
-        lanc(D(8), 'Água', 'Despesa', 'Contas da casa', 'Nubank', random.choice([62.4, 71.9, 68.3, 75.1]), sit='A pagar' if mes == 12 else None)
-        lanc(D(15), 'Luz', 'Despesa', 'Contas da casa', 'Nubank', random.choice([148.7, 163.2, 171.9, 155.4]))
-        lanc(D(20), 'Internet', 'Despesa', 'Contas da casa', 'Nubank', 99.90)
-        lanc(D(12), 'Celular', 'Despesa', 'Contas da casa', 'Inter Gold', 59.90)
-        lanc(D(10), 'Academia', 'Despesa', 'Saúde', 'Nubank Roxinho', 99.00)
-        lanc(D(15), 'Streaming', 'Despesa', 'Assinaturas', 'Nubank Roxinho', 55.90)
-        lanc(D(18), 'Parcela do empréstimo', 'Despesa', 'Dívidas e empréstimos', 'Nubank', 380)
-        lanc(D(1), 'Saque para a carteira', 'Transferência', None, 'Nubank', 150, dest='Carteira')
-        lanc(D(6), 'Reserva de emergência', 'Transferência', None, 'Nubank', 300, dest='Poupança Caixa', cx='Reserva de emergência')
-        lanc(D(6), 'Viagem', 'Transferência', None, 'Itaú', 200, dest='Tesouro Direto', cx='Viagem Nordeste')
+            lanc(D(8 + j * 7), ['Site para cliente', 'Manutenção de site', 'Arte para redes sociais'][j % 3], 'Receita', 'Freelas e serviços', 'Conta freelas', v)
+        lanc(D(5), 'Aluguel', 'Despesa', 'Moradia', 'Conta principal', 1350)
+        lanc(D(8), 'Água', 'Despesa', 'Contas da casa', 'Conta principal', random.choice([62.4, 71.9, 68.3, 75.1]), sit='A pagar' if mes == 12 else None)
+        lanc(D(15), 'Luz', 'Despesa', 'Contas da casa', 'Conta principal', random.choice([148.7, 163.2, 171.9, 155.4]))
+        lanc(D(20), 'Internet', 'Despesa', 'Contas da casa', 'Conta principal', 99.90)
+        lanc(D(12), 'Celular', 'Despesa', 'Contas da casa', 'Cartão Laranja', 59.90)
+        lanc(D(10), 'Academia', 'Despesa', 'Saúde', 'Cartão Roxo', 99.00)
+        lanc(D(15), 'Streaming', 'Despesa', 'Assinaturas', 'Cartão Roxo', 55.90)
+        lanc(D(18), 'Parcela do empréstimo', 'Despesa', 'Dívidas e empréstimos', 'Conta principal', 380)
+        lanc(D(1), 'Saque para a carteira', 'Transferência', None, 'Conta principal', 150, dest='Carteira')
+        lanc(D(6), 'Reserva de emergência', 'Transferência', None, 'Conta principal', 300, dest='Poupança', cx='Reserva de emergência')
+        lanc(D(6), 'Viagem', 'Transferência', None, 'Conta freelas', 200, dest='Investimentos', cx='Viagem Nordeste')
         if mes >= 8:
-            lanc(D(9), 'IPVA', 'Transferência', None, 'Itaú', 100, dest='Poupança Caixa', cx='IPVA 2027')
+            lanc(D(9), 'IPVA', 'Transferência', None, 'Conta freelas', 100, dest='Poupança', cx='IPVA 2027')
         for dia in (3, 10, 17, 24):
             if D(dia) <= HOJE:
-                lanc(D(dia), 'Mercado', 'Despesa', 'Mercado', 'Nubank Roxinho' if dia != 17 else 'Nubank', random.uniform(170, 310))
+                lanc(D(dia), 'Mercado', 'Despesa', 'Mercado', 'Cartão Roxo' if dia != 17 else 'Conta principal', random.uniform(170, 310))
         lanc(D(13), 'Feira', 'Despesa', 'Mercado', 'Carteira', random.uniform(45, 75))
         for dia in random.sample(range(1, 28), 4):
             if D(dia) <= HOJE:
-                lanc(D(dia), random.choice(['iFood', 'Pizzaria', 'Restaurante', 'Lanchonete']), 'Despesa', 'Restaurantes e delivery', 'Inter Gold', random.uniform(35, 95))
+                lanc(D(dia), random.choice(['iFood', 'Pizzaria', 'Restaurante', 'Lanchonete']), 'Despesa', 'Restaurantes e delivery', 'Cartão Laranja', random.uniform(35, 95))
         for dia in random.sample(range(1, 28), 5):
             if D(dia) <= HOJE:
-                lanc(D(dia), 'Uber', 'Despesa', 'Transporte', 'Inter Gold', random.uniform(16, 38))
+                lanc(D(dia), 'Uber', 'Despesa', 'Transporte', 'Cartão Laranja', random.uniform(16, 38))
         if D(21) <= HOJE:
-            lanc(D(21), random.choice(['Cinema', 'Show', 'Passeio']), 'Despesa', 'Lazer', 'Nubank Roxinho', random.uniform(60, 140))
-        lanc(D(11), 'Farmácia', 'Despesa', 'Saúde', 'Carteira' if mes % 2 else 'Nubank Roxinho', random.uniform(28, 85))
+            lanc(D(21), random.choice(['Cinema', 'Show', 'Passeio']), 'Despesa', 'Lazer', 'Cartão Roxo', random.uniform(60, 140))
+        lanc(D(11), 'Farmácia', 'Despesa', 'Saúde', 'Carteira' if mes % 2 else 'Cartão Roxo', random.uniform(28, 85))
         if mes in (8, 11):
-            lanc(D(22), 'Cabeleireiro', 'Despesa', 'Beleza e cuidados', 'Itaú', 90)
-        lanc(D(25), 'Transferência para o Nubank', 'Transferência', None, 'Itaú', 600, dest='Nubank') if D(25) <= HOJE else None
-    lanc(date(2026, 9, 15), 'Geladeira', 'Despesa', 'Compras', 'Nubank Roxinho', 2400, parc=10)
-    lanc(date(2026, 10, 20), 'Passagem aérea', 'Despesa', 'Lazer', 'Inter Gold', 1200, parc=6)
-    lanc(date(2026, 11, 28), 'Tênis', 'Despesa', 'Compras', 'Nubank Roxinho', 480, parc=3)
-    lanc(date(2026, 12, 6), 'Presentes de Natal', 'Despesa', 'Presentes', 'Inter Gold', 350, parc=2)
-    lanc(date(2026, 12, 9), 'Conserto do celular', 'Despesa', 'Imprevistos', 'Nubank Roxinho', 180)
-    lanc(date(2026, 11, 30), 'Rendimento da poupança', 'Ajuste de saldo', None, 'Poupança Caixa', 18.4)
+            lanc(D(22), 'Cabeleireiro', 'Despesa', 'Beleza e cuidados', 'Conta freelas', 90)
+        lanc(D(25), 'Transferência para a conta principal', 'Transferência', None, 'Conta freelas', 600, dest='Conta principal') if D(25) <= HOJE else None
+    lanc(date(2026, 9, 15), 'Geladeira', 'Despesa', 'Compras', 'Cartão Roxo', 2400, parc=10)
+    lanc(date(2026, 10, 20), 'Passagem aérea', 'Despesa', 'Lazer', 'Cartão Laranja', 1200, parc=6)
+    lanc(date(2026, 11, 28), 'Tênis', 'Despesa', 'Compras', 'Cartão Roxo', 480, parc=3)
+    lanc(date(2026, 12, 6), 'Presentes de Natal', 'Despesa', 'Presentes', 'Cartão Laranja', 350, parc=2)
+    lanc(date(2026, 12, 9), 'Conserto do celular', 'Despesa', 'Imprevistos', 'Cartão Roxo', 180)
+    lanc(date(2026, 11, 30), 'Rendimento da poupança', 'Ajuste de saldo', None, 'Poupança', 18.4)
     # faturas: soma das parcelas de cada mês, paga no vencimento
     for cartao, (fe, ve) in CART.items():
         tot = {}
@@ -1582,7 +1582,7 @@ if EXEMPLO:
         for idx, v in sorted(tot.items()):
             dv_ = date(idx // 12, idx % 12 + 1, ve)
             if dv_ <= HOJE:
-                lanc(dv_, f'Fatura {cartao}', 'Pagamento de fatura', None, 'Nubank' if cartao.startswith('Nubank') else 'Itaú', v, dest=cartao)
+                lanc(dv_, f'Fatura {cartao}', 'Pagamento de fatura', None, 'Conta principal' if cartao == 'Cartão Roxo' else 'Conta freelas', v, dest=cartao)
     L.sort(key=lambda x: (x['d'], x['tipo'] != 'Receita'))
     for i, x in enumerate(L):
         r = L0 + i
@@ -1602,11 +1602,11 @@ if EXEMPLO:
         if x['cx']:
             LS[f'K{r}'] = x['cx']
     print('lançamentos de exemplo:', len(L))
-    fixas = [('Aluguel', 'Despesa', 'Moradia', 'Nubank', 5, 1350), ('Água', 'Despesa', 'Contas da casa', 'Nubank', 8, 70), ('Luz', 'Despesa', 'Contas da casa', 'Nubank', 15, 160),
-             ('Internet', 'Despesa', 'Contas da casa', 'Nubank', 20, 99.9), ('Celular', 'Despesa', 'Contas da casa', 'Inter Gold', 12, 59.9),
-             ('Academia', 'Despesa', 'Saúde', 'Nubank Roxinho', 10, 99), ('Streaming', 'Despesa', 'Assinaturas', 'Nubank Roxinho', 15, 55.9),
-             ('Parcela do empréstimo', 'Despesa', 'Dívidas e empréstimos', 'Nubank', 18, 380), ('Salário', 'Receita', 'Salário', 'Nubank', 5, 3200),
-             ('Seguro do carro', 'Despesa', 'Transporte', 'Nubank', 22, 145)]
+    fixas = [('Aluguel', 'Despesa', 'Moradia', 'Conta principal', 5, 1350), ('Água', 'Despesa', 'Contas da casa', 'Conta principal', 8, 70), ('Luz', 'Despesa', 'Contas da casa', 'Conta principal', 15, 160),
+             ('Internet', 'Despesa', 'Contas da casa', 'Conta principal', 20, 99.9), ('Celular', 'Despesa', 'Contas da casa', 'Cartão Laranja', 12, 59.9),
+             ('Academia', 'Despesa', 'Saúde', 'Cartão Roxo', 10, 99), ('Streaming', 'Despesa', 'Assinaturas', 'Cartão Roxo', 15, 55.9),
+             ('Parcela do empréstimo', 'Despesa', 'Dívidas e empréstimos', 'Conta principal', 18, 380), ('Salário', 'Receita', 'Salário', 'Conta principal', 5, 3200),
+             ('Seguro do carro', 'Despesa', 'Transporte', 'Conta principal', 22, 145)]
     for i, (n, t, cat, meio, dia, v) in enumerate(fixas):
         r = FX0 + i
         FX[f'B{r}'], FX[f'C{r}'], FX[f'D{r}'], FX[f'E{r}'], FX[f'F{r}'], FX[f'G{r}'], FX[f'H{r}'] = n, t, cat, meio, dia, v, date(2026, 12 if n == 'Seguro do carro' else 7, 1)
