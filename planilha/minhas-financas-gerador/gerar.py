@@ -7,7 +7,11 @@ import random
 from datetime import date, timedelta
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.formatting.rule import CellIsRule, DataBarRule, FormulaRule
+from openpyxl.formatting.rule import CellIsRule, DataBarRule, FormulaRule, ColorScaleRule, IconSetRule
+from openpyxl.drawing.spreadsheet_drawing import OneCellAnchor, AnchorMarker
+from openpyxl.drawing.xdr import XDRPositiveSize2D
+from openpyxl.utils.units import pixels_to_EMU
+from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.drawing.image import Image as XLImage
@@ -70,12 +74,12 @@ def q(aba):
 
 wb = Workbook()
 wb.remove(wb.active)
-ABAS = ['Painel', 'Como usar', 'Lançamentos', 'Contas', 'Cartões', 'Contas fixas', 'Previsão', 'Orçamento', 'Caixinhas', 'Dívidas', 'Resumo do ano', 'Categorias', 'Listas', 'Cálculos']
+ABAS = ['Início', 'Painel', 'Como usar', 'Lançamentos', 'Contas', 'Cartões', 'Contas fixas', 'Previsão', 'Orçamento', 'Caixinhas', 'Dívidas', 'Resumo do ano', 'Categorias', 'Listas', 'Cálculos']
 W = {a: wb.create_sheet(a) for a in ABAS}
 for a, ws in W.items():
     ws.sheet_view.showGridLines = False
     ws.sheet_view.zoomScale = 90 if a == 'Painel' else 100
-COR_ABA = {'Painel': 'C6F24E', 'Como usar': '94A3B8', 'Lançamentos': 'C6F24E', 'Contas': '3B82F6', 'Cartões': '8C78E8', 'Contas fixas': 'F59E0B',
+COR_ABA = {'Início': '0B1220', 'Painel': 'C6F24E', 'Como usar': '94A3B8', 'Lançamentos': 'C6F24E', 'Contas': '3B82F6', 'Cartões': '8C78E8', 'Contas fixas': 'F59E0B',
            'Previsão': '14B8A6', 'Orçamento': 'E0662F', 'Caixinhas': '36B37E', 'Dívidas': 'DC2626', 'Resumo do ano': '6366F1', 'Categorias': 'EC4899'}
 for a, cor in COR_ABA.items():
     W[a].sheet_properties.tabColor = cor
@@ -126,6 +130,8 @@ nome(wb, 'FiltroConta', f"{CA}!$B$4")
 nome(wb, 'FimMes', f"{CA}!$B$5")
 nome(wb, 'DiasRest', f"{CA}!$B$6")
 nome(wb, 'IniMesAtual', f"{CA}!$B$7")
+nome(wb, 'IniSel', f"{CA}!$B$8")
+nome(wb, 'FimSel', f"{CA}!$B$9")
 FILTRO = '((FiltroConta="Todas as contas")+(lMeio=FiltroConta)>0)'
 
 # ------------------------------------------------------------------ Listas (oculta)
@@ -266,6 +272,10 @@ CL['A5'], CL['B5'] = 'Fim do mês atual', '=EOMONTH(TODAY(),0)'
 CL['A6'], CL['B6'] = 'Dias até o fim do mês', '=FimMes-TODAY()+1'
 CL['A7'], CL['B7'] = '1º dia do mês atual', '=DATE(YEAR(TODAY()),MONTH(TODAY()),1)'
 CL['B5'].number_format = DATA
+CL['A8'], CL['B8'] = '1º dia do mês escolhido', '=DATE(INT(MesSel/12),MOD(MesSel,12)+1,1)'
+CL['A9'], CL['B9'] = 'Último dia do mês escolhido', '=EOMONTH(IniSel,0)'
+CL['B8'].number_format = DATA
+CL['B9'].number_format = DATA
 CL['B7'].number_format = DATA
 # série de 12 meses (termina no mês escolhido)
 for i, h in enumerate(['Índice', 'Mês', 'Entradas', 'Saídas', 'Resultado', 'Guardado']):
@@ -882,11 +892,8 @@ RA.add_chart(rc, 'K8')
 PN = W['Painel']
 larg = {'A': 1.5, 'B': 24, 'C': 2.5}
 CARD = ['DEFG', 'IJKL', 'NOPQ', 'STUV']
-for grupo in CARD:
-    for col in grupo:
-        larg[col] = 8.2
-for col in 'HMR':
-    larg[col] = 2.2
+for col in 'DEFGHIJKLMNOPQRSTUV':
+    larg[col] = 7.0
 larg['W'] = 2
 for col, w in larg.items():
     PN.column_dimensions[col].width = w
@@ -899,9 +906,10 @@ for r in range(1, 5):
     PN.row_dimensions[r].height = 150 * .75 / 4
 PN.row_dimensions[5].height = 10
 # menu lateral
-area(PN, 'B6:B40', C['menu'])
+area(PN, 'A1:W103', C['fundo'])
+area(PN, 'B6:B102', C['menu'])
 put(PN, 'B6', 'MENU', 8, '64748B', True, C['menu'], h='center')
-menu = [('▣  Painel', 'Painel'), ('?  Como usar', 'Como usar'), ('≡  Lançamentos', 'Lançamentos'), ('◫  Contas', 'Contas'), ('▭  Cartões', 'Cartões'),
+menu = [('⌂  Início', 'Início'), ('▣  Painel', 'Painel'), ('?  Como usar', 'Como usar'), ('≡  Lançamentos', 'Lançamentos'), ('◫  Contas', 'Contas'), ('▭  Cartões', 'Cartões'),
         ('↻  Contas fixas', 'Contas fixas'), ('◷  Previsão (autônomo)', 'Previsão'), ('◎  Orçamento 50/30/20', 'Orçamento'), ('◍  Caixinhas', 'Caixinhas'),
         ('⛓  Dívidas', 'Dívidas'), ('▤  Resumo do ano', 'Resumo do ano'), ('◆  Categorias', 'Categorias')]
 for i, (txt, aba) in enumerate(menu):
@@ -933,15 +941,33 @@ dv(PN, '=lst_Meses', 'E6')
 dv(PN, '=lst_Anos', 'H6')
 dv(PN, '=lst_Filtro', 'K6')
 put(PN, 'D8', '="Visão de "&LOWER(Painel!$E$6)&" de "&Painel!$H$6&IF(FiltroConta="Todas as contas",""," · só "&FiltroConta)', 14, C['tinta'], True, C['fundo'])
+PN.row_dimensions[8].height = 26
+MSG = (f'=IF({CA}!$D$22+{CA}!$E$22=0,"➜ Comece lançando suas receitas e despesas na aba Lançamentos",'
+       f'IF({CA}!$F$22<0,"⚠ Neste mês saiu R$ "&FIXED(-{CA}!$F$22,2)&" a mais do que entrou",'
+       f'IF({CA}!$B$29>=0.2,"★ Parabéns! Sobrou "&FIXED({CA}!$B$29*100,0)&"% do que entrou (meta: 20%)",'
+       f'"➜ Sobrou "&FIXED({CA}!$B$29*100,0)&"% do que entrou · faltam R$ "&FIXED({CA}!$D$22*0.2-{CA}!$F$22,2)&" para a meta de 20%")))')
+put(PN, 'N8', MSG, 10, C['tinta'], True, 'ECFCCB', h='center')
+PN.merge_cells('N8:V8')
+PN.conditional_formatting.add('N8', FormulaRule(formula=['LEFT(N8,1)="⚠"'], font=Font(color='FFFFFF', bold=True), fill=fill(C['vermelho'])))
+PN.conditional_formatting.add('N8', FormulaRule(formula=['LEFT(N8,1)="★"'], font=Font(color='FFFFFF', bold=True), fill=fill(C['verde'])))
+
+def imagem(ws, caminho, col, linha, w, h, dx=0, dy=0):
+    im = XLImage(caminho)
+    im.width, im.height = w, h
+    m = AnchorMarker(col=column_index_from_string(col) - 1, colOff=pixels_to_EMU(dx), row=linha - 1, rowOff=pixels_to_EMU(dy))
+    im.anchor = OneCellAnchor(_from=m, ext=XDRPositiveSize2D(pixels_to_EMU(w), pixels_to_EMU(h)))
+    ws.add_image(im)
 
 def kpi(linha, grupo, simbolo, cor, rotulo, valor, sub, fmt=MOEDA, tam=19, alerta=None):
     a, b, c_, d = grupo
     r1, r2, r3 = linha, linha + 1, linha + 2
-    PN.row_dimensions[r1].height = 22
+    PN.row_dimensions[r1].height = 27
     PN.row_dimensions[r2].height = 32
     PN.row_dimensions[r3].height = 30
     area(PN, f'{a}{r1}:{d}{r3}', C['branco'])
-    put(PN, f'{a}{r1}', simbolo, 15, cor, True, C['branco'], h='center', nome='Segoe UI Symbol')
+    caminho = f'{DIR}/kpi_{simbolo}.png'
+    IMG.icone_kpi(caminho, simbolo, '#' + cor, 64)
+    imagem(PN, caminho, a, r1, 30, 30, 10, 5)
     put(PN, f'{b}{r1}', rotulo, 8, C['suave'], True, C['branco'], h='left')
     PN.merge_cells(f'{b}{r1}:{d}{r1}')
     put(PN, f'{a}{r2}', valor, tam, cor, True, C['branco'], fmt, h='left')
@@ -955,22 +981,22 @@ def kpi(linha, grupo, simbolo, cor, rotulo, valor, sub, fmt=MOEDA, tam=19, alert
         PN.conditional_formatting.add(f'{a}{r2}', FormulaRule(formula=[alerta], font=Font(color=C['vermelho'], bold=True)))
 
 CAL = CA + '!'
-kpi(9, CARD[0], '▲', C['verde'], 'ENTRADAS DO MÊS', f'={CAL}D22',
+kpi(9, CARD[0], 'sobe', C['verde'], 'ENTRADAS DO MÊS', f'={CAL}D22',
     f'=IF({CAL}D22=0,"Nada lançado","Recebido "&FIXED({CAL}B25,2)&IF({CAL}B26>0," · a receber "&FIXED({CAL}B26,2),""))')
-kpi(9, CARD[1], '▼', C['despesa'], 'SAÍDAS DO MÊS', f'={CAL}E22',
+kpi(9, CARD[1], 'desce', C['despesa'], 'SAÍDAS DO MÊS', f'={CAL}E22',
     f'=IF({CAL}E22=0,"Nada lançado",IF({CAL}E21>0,IF({CAL}B30>=0,"▲ ","▼ ")&FIXED(ABS({CAL}B30)*100,0)&"% vs. mês anterior · ","")&"cartão "&FIXED({CAL}B27,2))')
-kpi(9, CARD[2], '●', C['azul'], 'RESULTADO DO MÊS', f'={CAL}F22',
+kpi(9, CARD[2], 'balanca', C['azul'], 'RESULTADO DO MÊS', f'={CAL}F22',
     f'=IF({CAL}D22=0,"",IF({CAL}F22>=0,"Sobrou "&FIXED({CAL}B29*100,0)&"% do que entrou","Saiu mais do que entrou"))', alerta=f'{CAL}F22<0')
-kpi(9, CARD[3], '◍', C['verde'], 'GUARDADO NO MÊS', f'={CAL}G22',
+kpi(9, CARD[3], 'cofrinho', C['verde'], 'GUARDADO NO MÊS', f'={CAL}G22',
     f'=IF({CAL}D22>0,FIXED(MAX(0,{CAL}G22)/{CAL}D22*100,0)&"% da renda · meta: 20%","Transferências para poupança/investimento")')
 PN.row_dimensions[12].height = 10
-kpi(13, CARD[0], '◫', C['tinta'], 'SALDO EM TODAS AS CONTAS', f'={CAL}B43',
+kpi(13, CARD[0], 'banco', C['tinta'], 'SALDO EM TODAS AS CONTAS', f'={CAL}B43',
     f'="Dia a dia "&FIXED({CAL}B33,2)&" · guardado "&FIXED({CAL}B42,2)', alerta=f'{CAL}B43<0')
-kpi(13, CARD[1], '★', C['limaEsc'], 'SOBRA PREVISTA DO MÊS', f'={CAL}B40',
+kpi(13, CARD[1], 'estrela', C['limaEsc'], 'SOBRA PREVISTA DO MÊS', f'={CAL}B40',
     f'="Saldo + a receber − contas e faturas"&IF({CAL}B39>0," · inclui "&FIXED({CAL}B39,2)&" da previsão","")', alerta=f'{CAL}B40<0')
-kpi(13, CARD[2], '◷', '0D9488', 'PODE GASTAR POR DIA', f'={CAL}B41',
+kpi(13, CARD[2], 'relogio', '0D9488', 'PODE GASTAR POR DIA', f'={CAL}B41',
     f'="Até "&DAY(FimMes)&"/"&RIGHT("0"&MONTH(FimMes),2)&" · "&DiasRest&IF(DiasRest=1," dia"," dias")')
-kpi(13, CARD[3], '▭', C['roxo'], 'FATURAS A PAGAR', f'={CAL}B36+{CAL}B44',
+kpi(13, CARD[3], 'cartao', C['roxo'], 'FATURAS A PAGAR', f'={CAL}B36+{CAL}B44',
     f'=IF(COUNTIF(kPct,">=0.8")>0,"⚠ "&COUNTIF(kPct,">=0.8")&" cartão(ões) acima de 80% do limite · ","")&IF({CAL}B36>0,"Vencidas/este mês "&FIXED({CAL}B36,2)&" · ","")&"Próximo mês "&FIXED({CAL}B44,2)')
 PN.row_dimensions[16].height = 12
 
@@ -997,7 +1023,7 @@ bc.gapWidth, bc.overlap = 55, -6
 bc.legend.position = 't'
 bc.y_axis.numFmt = MOEDA0
 bc.y_axis.majorGridlines.spPr = GraphicalProperties(ln=LineProperties(solidFill='EEF2F7'))
-bc.height, bc.width = 10.1, 13.2
+bc.height, bc.width = 10.1, 12.8
 PN.add_chart(bc, 'D18')
 dn = DoughnutChart()
 dn.add_data(Reference(CL, min_col=5, min_row=102, max_row=110), titles_from_data=False)
@@ -1017,24 +1043,267 @@ dn.dataLabels.showCatName = False
 dn.dataLabels.showSerName = False
 dn.dataLabels.showLeaderLines = False
 dn.dataLabels.showLegendKey = False
-dn.height, dn.width = 10.1, 13.2
+dn.height, dn.width = 10.1, 12.8
 PN.add_chart(dn, 'N18')
-# 50/30/20 + alertas
+
+# ---------------------------------------------------------------- cálculos novos (aba oculta)
+GASTO_DIA = ('IF(FiltroConta="Todas as contas",SUMIFS(lValor,lData,{d},lTipo,"Despesa"),'
+             'SUMIFS(lValor,lData,{d},lTipo,"Despesa",lMeio,FiltroConta))')
+CL['A149'] = 'Dia a dia do mês escolhido (data da compra)'
+for i, h in enumerate(['Dia', 'Data', 'Gasto no dia', 'Acumulado', 'Ritmo ideal']):
+    CL.cell(149, 2 + i, h)
+CL['A188'], CL['B188'] = 'Orçamento do mês', '=IF(SUM(gLimite)>0,SUM(gLimite),$D$22)'
+CL['B188'].number_format = MOEDA
+for k in range(31):
+    r = 150 + k
+    CL[f'B{r}'] = k + 1
+    CL[f'C{r}'] = f'=IF(B{r}<=DAY(FimSel),IniSel+B{r}-1,0)'
+    CL[f'C{r}'].number_format = DATA
+    CL[f'D{r}'] = f'=IF(C{r}=0,0,{GASTO_DIA.format(d=f"C{r}")})'
+    ant = '0' if k == 0 else f'E{r - 1}'
+    CL[f'E{r}'] = f'=IF(OR(C{r}=0,C{r}>TODAY()),{ant},{ant}+D{r})'
+    CL[f'F{r}'] = f'=$B$188*MIN(B{r},DAY(FimSel))/DAY(FimSel)'
+    for col in 'DEF':
+        CL[f'{col}{r}'].number_format = MOEDA
+CL['A185'], CL['B185'] = 'Gasto até hoje (no mês escolhido)', '=MAX(E150:E180)'
+CL['A186'], CL['B186'] = 'Dias que já passaram', '=IF(TODAY()>FimSel,DAY(FimSel),IF(TODAY()<IniSel,0,DAY(TODAY())))'
+CL['A187'], CL['B187'] = 'Ritmo ideal até hoje', '=$B$188*B186/DAY(FimSel)'
+for r in (185, 187):
+    CL[f'B{r}'].number_format = MOEDA
+
+# saúde financeira (nota de 0 a 100)
+REN = 'IF(COUNTIF($D$20:$D$22,">0")=0,0,SUM($D$20:$D$22)/COUNTIF($D$20:$D$22,">0"))'
+GAS = 'IF(COUNTIF($E$20:$E$22,">0")=0,0,SUM($E$20:$E$22)/COUNTIF($E$20:$E$22,">0"))'
+DVA = q('Dívidas')
+pilares = [
+    ('Sobra do mês', 30, '=IF($D$22>0,$F$22/$D$22,0)', '=IF($D$22>0,MAX(0,MIN(30,B190/0.2*30)),0)',
+     '=IF($D$22>0,"Sobra do mês: "&FIXED(B190*100,0)&"% (meta 20%)","Sobra do mês: sem entradas")',
+     'Tente guardar 20% do que entra: separe esse valor no dia em que receber.'),
+    ('Reserva de emergência', 25, f'=IF({GAS}>0,$B$42/{GAS},IF($B$42>0,6,0))', '=MIN(25,B191/6*25)',
+     '="Reserva: "&FIXED(B191,1)&" de 6 meses de gastos"',
+     'Monte sua reserva de emergência: o ideal é ter 6 meses de gastos guardados.'),
+    ('Peso das dívidas', 15, f'=IF({REN}=0,IF({DVA}!$D${D1 + 3}>0,1,0),{DVA}!$D${D1 + 3}/{REN})',
+     f'=IF(SUM({DVA}!$D${D0}:$D${D1})<=0,15,MAX(0,15*(1-B192/0.3)))',
+     f'=IF(SUM({DVA}!$D${D0}:$D${D1})<=0,"Dívidas: nenhuma","Dívidas: "&FIXED(B192*100,0)&"% da renda")',
+     'Ataque primeiro a dívida de maior juros (veja a aba Dívidas).'),
+    ('Orçamento', 15, f"=IF(COUNTIF({q('Orçamento')}!$D${O0}:$D${O1},\">0\")=0,1,(COUNTIF({q('Orçamento')}!$I${O0}:$I${O1},\"✔*\")+COUNTIF({q('Orçamento')}!$I${O0}:$I${O1},\"⚠*\")*0.5)/COUNTIF({q('Orçamento')}!$D${O0}:$D${O1},\">0\"))",
+     '=15*B193', f"=IF(COUNTIF({q('Orçamento')}!$I${O0}:$I${O1},\"✖*\")=0,\"Orçamento: tudo no limite\",\"Orçamento: \"&COUNTIF({q('Orçamento')}!$I${O0}:$I${O1},\"✖*\")&\" estourada(s)\")",
+     'Reveja as categorias que passaram do limite na aba Orçamento.'),
+    ('Contas em dia', 15, '=COUNTIF(lAlerta,"Atrasado")', '=MAX(0,15-5*B194)',
+     '=IF(B194=0,"Contas: todas em dia","Contas: "&B194&" atrasada(s)")',
+     'Pague as contas atrasadas primeiro para fugir de juros e multa.'),
+]
+CL['A189'] = 'Saúde financeira'
+for i, h in enumerate(['Medida', 'Pontos', 'Máximo', 'Pilar', 'Detalhe', 'Dica', 'Falta']):
+    CL.cell(189, 2 + i, h)
+for i, (n, mx, med, pts, det, dica) in enumerate(pilares):
+    r = 190 + i
+    CL[f'B{r}'], CL[f'C{r}'], CL[f'D{r}'], CL[f'E{r}'], CL[f'F{r}'], CL[f'G{r}'] = med, pts, mx, n, det, dica
+    CL[f'H{r}'] = f'=D{r}-C{r}'
+    CL[f'B{r}'].number_format = '0.00'
+    CL[f'C{r}'].number_format = '0'
+CL['A196'], CL['B196'] = 'Nota', '=IF(AND($D$22=0,$E$22=0,$B$43=0),0,ROUND(SUM(C190:C194),0))'
+CL['A197'], CL['B197'] = 'Classificação', ('=IF(AND($D$22=0,$E$22=0,$B$43=0),"Sem dados",IF(B196>=80,"Excelente",IF(B196>=60,"Boa",'
+                                          'IF(B196>=40,"Atenção","Crítica"))))')
+CL['A198'], CL['B198'] = 'Dica', ('=IF(B197="Sem dados","Lance suas contas, receitas e despesas para ver a sua nota.",'
+                                  'IF(MAX(H190:H194)<=1,"Continue assim! Suas finanças estão equilibradas.",INDEX(G190:G194,MATCH(MAX(H190:H194),H190:H194,0))))')
+CL['A200'] = 'Velocímetro'
+gauge = [('Crítica', '=IF(B196<40,B196,0)'), ('Atenção', '=IF(AND(B196>=40,B196<60),B196,0)'), ('Boa', '=IF(AND(B196>=60,B196<80),B196,0)'),
+         ('Excelente', '=IF(B196>=80,B196,0)'), ('Falta', '=100-B196'), ('Base', 100)]
+for i, (t, f) in enumerate(gauge):
+    CL[f'B{201 + i}'], CL[f'C{201 + i}'] = t, f
+
+# cascata: do que entrou até o que sobrou
+CL['A209'] = 'Cascata do mês'
+cas = [('Entrou', '0', '=MAX(0,$D$22)'),
+       ('Necessidades', '=MAX(0,$D$22-$C$114)', '=MAX(0,$D$22)-C211'),
+       ('Desejos e outros', '=MAX(0,$D$22-$E$22)', '=MAX(0,$D$22-$C$114)-C212'),
+       ('=IF($F$22>=0,"Sobrou","Faltou")', '0', '=ABS($F$22)')]
+CL['B209'], CL['C209'], CL['D209'] = 'Etapa', 'Base', 'Valor'
+for i, (t, b, v) in enumerate(cas):
+    r = 210 + i
+    CL[f'B{r}'], CL[f'C{r}'], CL[f'D{r}'] = t, (b if b.startswith('=') else int(b)), v
+    CL[f'C{r}'].number_format = MOEDA
+    CL[f'D{r}'].number_format = MOEDA
+
+# anéis das caixinhas
+CL['A219'] = 'Caixinhas (anéis)'
+for i in range(4):
+    r = 220 + i
+    CL[f'B{r}'] = f'=Caixinhas!$B${X0 + i}'
+    CL[f'C{r}'] = f'=N(Caixinhas!$N${X0 + i})'
+    CL[f'D{r}'] = f'=1-C{r}'
+
+def transparente(ch):
+    ch.graphical_properties = GraphicalProperties(noFill=True, ln=LineProperties(noFill=True))
+    ch.plot_area.graphicalProperties = GraphicalProperties(noFill=True, ln=LineProperties(noFill=True))
+
+# ---------------------------------------------------------------- seção: calendário + saúde
 PN.row_dimensions[34].height = 12
-titulo_secao('D35', '  Regra 50/30/20 · do que entrou no mês', 'L35')
-titulo_secao('N35', '  Atenção agora', 'V35')
-area(PN, 'D36:L42', C['branco'])
-area(PN, 'N36:V42', C['branco'])
+titulo_secao('D35', '="  Calendário de gastos · "&LOWER(Painel!$E$6)', 'L35')
+titulo_secao('N35', '  Saúde financeira · nota de 0 a 100', 'V35')
+area(PN, 'D36:L50', C['branco'])
+area(PN, 'N36:V50', C['branco'])
+PN.row_dimensions[36].height = 18
+for i, dia in enumerate(['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB']):
+    col = chr(ord('D') + i)
+    put(PN, f'{col}36', dia, 8, C['vermelho'] if i in (0, 6) else C['suave'], True, C['branco'], h='center')
+put(PN, 'K36', 'SEMANA', 8, C['suave'], True, C['branco'], h='center')
+PN.merge_cells('K36:L36')
+BR = Side(style='medium', color='FFFFFF')
+TILE = Border(left=BR, right=BR, top=BR, bottom=BR)
+linhas_dia, linhas_val = [], []
+for w in range(6):
+    rd, rv = 37 + 2 * w, 38 + 2 * w
+    linhas_dia.append(rd)
+    linhas_val.append(rv)
+    PN.row_dimensions[rd].height = 13
+    PN.row_dimensions[rv].height = 22
+    for j in range(7):
+        col = chr(ord('D') + j)
+        dt = f'(IniSel-WEEKDAY(IniSel)+{1 + w * 7 + j})'
+        put(PN, f'{col}{rd}', f'=IF(MONTH({dt})=MONTH(IniSel),DAY({dt}),"")', 8, C['claro'], True, 'F1F5F9', '0', h='left', v='top', borda=TILE)
+        put(PN, f'{col}{rv}', f'=IF(MONTH({dt})<>MONTH(IniSel),"",{GASTO_DIA.format(d=dt)})', 9, C['tinta'], True, 'F1F5F9',
+            '"R$" #,##0;-"R$" #,##0;"·"', h='center', borda=TILE)
+    put(PN, f'K{rd}', f'=IF(COUNT(D{rd}:J{rd})=0,"","Semana {w + 1}")', 7, C['suave'], fundo=C['branco'], h='center')
+    PN.merge_cells(f'K{rd}:L{rd}')
+    put(PN, f'K{rv}', f'=IF(COUNT(D{rd}:J{rd})=0,"",SUM(D{rv}:J{rv}))', 10, C['despesa'], True, C['branco'], MOEDA0, h='center')
+    PN.merge_cells(f'K{rv}:L{rv}')
+faixa_val = ' '.join(f'D{r}:J{r}' for r in linhas_val)
+faixa_dia = ' '.join(f'D{r}:J{r}' for r in linhas_dia)
+PN.conditional_formatting.add(faixa_val, ColorScaleRule(start_type='num', start_value=0, start_color='F0FDF4',
+                                                        mid_type='percentile', mid_value=60, mid_color='FDE68A', end_type='max', end_color='F87171'))
+PN.conditional_formatting.add(faixa_dia, FormulaRule(formula=['AND(D37<>"",DATE(YEAR(IniSel),MONTH(IniSel),N(D37))=TODAY())'],
+                                                     font=Font(color='FFFFFF', bold=True), fill=fill(C['tinta'])))
+PN.row_dimensions[49].height = 18
+PN.row_dimensions[50].height = 16
+put(PN, 'D49', (f'=IF(MAX({CA}!$D$150:$D$180)=0,"  Nenhum gasto neste mês","  Dia que mais gastou: "&MATCH(MAX({CA}!$D$150:$D$180),{CA}!$D$150:$D$180,0)'
+                f'&"/"&RIGHT("0"&MONTH(IniSel),2)&" · R$ "&FIXED(MAX({CA}!$D$150:$D$180),2))'), 9, C['tinta'], True, C['branco'])
+PN.merge_cells('D49:H49')
+put(PN, 'I49', f'="Média: R$ "&FIXED(SUM({CA}!$D$150:$D$180)/DAY(FimSel),2)&" por dia"', 9, C['suave'], fundo=C['branco'], h='right')
+PN.merge_cells('I49:L49')
+put(PN, 'D50', '  Pela data da compra · quanto mais vermelho, mais gastou no dia · dia de hoje em destaque', 7, C['claro'], it=True, fundo=C['branco'])
+PN.merge_cells('D50:L50')
+
+# velocímetro
+gc = DoughnutChart()
+gc.add_data(Reference(CL, min_col=3, min_row=201, max_row=206), titles_from_data=False)
+gc.set_categories(Reference(CL, min_col=2, min_row=201, max_row=206))
+gc.firstSliceAng = 270
+gc.holeSize = 64
+for i, cor in enumerate(['EF4444', 'F59E0B', '84CC16', '16A34A', 'E2E8F0', None]):
+    pt = DataPoint(idx=i)
+    if cor:
+        pt.graphicalProperties.solidFill = cor
+        pt.graphicalProperties.line.solidFill = 'FFFFFF'
+    else:
+        pt.graphicalProperties.noFill = True
+        pt.graphicalProperties.line.noFill = True
+    gc.series[0].dPt.append(pt)
+gc.legend = None
+transparente(gc)
+gc.height, gc.width = 8.0, 7.1
+PN.add_chart(gc, 'N36')
+put(PN, 'N40', f'={CA}!$B$196', 30, C['tinta'], True, C['branco'], '0', h='center', v='bottom')
+PN.merge_cells('N40:R42')
+put(PN, 'N43', 'de 100', 9, C['suave'], fundo=C['branco'], h='center')
+PN.merge_cells('N43:R43')
+put(PN, 'N44', f'={CA}!$B$197', 13, C['tinta'], True, C['branco'], h='center')
+PN.merge_cells('N44:R44')
+for txt, cor in [('Excelente', C['verde']), ('Boa', '65A30D'), ('Atenção', C['ambar']), ('Crítica', C['vermelho'])]:
+    PN.conditional_formatting.add('N44', CellIsRule(operator='equal', formula=[f'"{txt}"'], font=Font(color=cor, bold=True)))
+    PN.conditional_formatting.add('N40', FormulaRule(formula=[f'{CA}!$B$197="{txt}"'], font=Font(color=cor, bold=True)))
+put(PN, 'N46', '0 · 40 · 60 · 80 · 100', 7, C['claro'], fundo=C['branco'], h='center')
+PN.merge_cells('N46:R46')
+put(PN, 'S36', 'COMO A NOTA É CALCULADA', 7, C['suave'], True, C['branco'])
+PN.merge_cells('S36:V36')
+for i in range(5):
+    ra, rb = 37 + 2 * i, 38 + 2 * i
+    cr = 190 + i
+    put(PN, f'S{ra}', f'={CA}!$F${cr}', 7, C['suave'], fundo=C['branco'])
+    PN.merge_cells(f'S{ra}:V{ra}')
+    put(PN, f'S{rb}', f'=REPT("█",ROUND({CA}!$C${cr}/{CA}!$D${cr}*14,0))&REPT("░",14-ROUND({CA}!$C${cr}/{CA}!$D${cr}*14,0))', 8, '0D9488', fundo=C['branco'])
+    PN.merge_cells(f'S{rb}:U{rb}')
+    put(PN, f'V{rb}', f'=ROUND({CA}!$C${cr},0)&"/"&{CA}!$D${cr}', 10, C['tinta'], True, C['branco'], h='right')
+    PN.conditional_formatting.add(f'S{rb}', FormulaRule(formula=[f'{CA}!$C${cr}/{CA}!$D${cr}<0.4'], font=Font(color=C['vermelho'])))
+    PN.conditional_formatting.add(f'S{rb}', FormulaRule(formula=[f'{CA}!$C${cr}/{CA}!$D${cr}<0.75'], font=Font(color=C['ambar'])))
+put(PN, 'N49', f'="  ➜ Dica: "&{CA}!$B$198', 9, '365314', True, 'F7FEE7', quebra=True)
+PN.merge_cells('N49:V50')
+
+# ---------------------------------------------------------------- seção: ritmo + cascata
+PN.row_dimensions[51].height = 12
+titulo_secao('D52', '  Ritmo de gastos do mês', 'L52')
+titulo_secao('N52', '  Do que entrou até o que sobrou', 'V52')
+area(PN, 'D53:L67', C['branco'])
+area(PN, 'N53:V67', C['branco'])
+PN.row_dimensions[53].height = 18
+put(PN, 'D53', (f'=IF({CA}!$B$188=0,"  Defina limites em Categorias para ver o ritmo ideal","  Gastou R$ "&FIXED({CA}!$B$185,2)&" · ideal até agora R$ "'
+                f'&FIXED({CA}!$B$187,2)&IF({CA}!$B$185<={CA}!$B$187,"  ✔ dentro do ritmo","  ⚠ acima do ritmo"))'), 9, C['tinta'], fundo=C['branco'])
+PN.merge_cells('D53:L53')
+PN.conditional_formatting.add('D53', FormulaRule(formula=['ISNUMBER(SEARCH("acima",D53))'], font=Font(color=C['vermelho'], bold=True)))
+PN.conditional_formatting.add('D53', FormulaRule(formula=['ISNUMBER(SEARCH("dentro",D53))'], font=Font(color=C['verde'], bold=True)))
+put(PN, 'N53', (f'="  Entrou R$ "&FIXED({CA}!$D$22,2)&" · saiu R$ "&FIXED({CA}!$E$22,2)&" · "&IF({CA}!$F$22>=0,"sobrou","faltou")'
+                f'&" R$ "&FIXED(ABS({CA}!$F$22),2)'), 9, C['tinta'], fundo=C['branco'])
+PN.merge_cells('N53:V53')
+for r in range(54, 68):
+    PN.row_dimensions[r].height = 18
+rc2 = LineChart()
+rc2.add_data(Reference(CL, min_col=5, min_row=149, max_row=180), titles_from_data=True)
+rc2.add_data(Reference(CL, min_col=6, min_row=149, max_row=180), titles_from_data=True)
+rc2.set_categories(Reference(CL, min_col=2, min_row=150, max_row=180))
+rc2.series[0].graphicalProperties.line.solidFill = 'E0662F'
+rc2.series[0].graphicalProperties.line.width = 32000
+rc2.series[0].smooth = False
+rc2.series[1].graphicalProperties.line.solidFill = '94A3B8'
+rc2.series[1].graphicalProperties.line.width = 19000
+rc2.series[1].graphicalProperties.line.dashStyle = 'dash'
+rc2.legend.position = 't'
+rc2.y_axis.numFmt = MOEDA0
+rc2.y_axis.majorGridlines.spPr = GraphicalProperties(ln=LineProperties(solidFill='EEF2F7'))
+rc2.x_axis.tickLblSkip = 3
+rc2.height, rc2.width = 9.0, 12.8
+PN.add_chart(rc2, 'D54')
+wf = BarChart()
+wf.type, wf.grouping, wf.overlap = 'col', 'stacked', 100
+wf.add_data(Reference(CL, min_col=3, min_row=209, max_row=213), titles_from_data=True)
+wf.add_data(Reference(CL, min_col=4, min_row=209, max_row=213), titles_from_data=True)
+wf.set_categories(Reference(CL, min_col=2, min_row=210, max_row=213))
+wf.series[0].graphicalProperties.noFill = True
+wf.series[0].graphicalProperties.line.noFill = True
+for i, cor in enumerate(['36B37E', '3B82F6', 'EC4899', '6366F1']):
+    pt = DataPoint(idx=i)
+    pt.graphicalProperties.solidFill = cor
+    pt.graphicalProperties.line.solidFill = 'FFFFFF'
+    wf.series[1].dPt.append(pt)
+wf.series[1].dLbls = DataLabelList()
+wf.series[1].dLbls.showVal = True
+for att in ('showSerName', 'showCatName', 'showLegendKey', 'showPercent'):
+    setattr(wf.series[1].dLbls, att, False)
+wf.series[1].dLbls.numFmt = '"R$" #,##0'
+wf.series[1].dLbls.position = 'inEnd'
+wf.gapWidth = 45
+wf.legend = None
+wf.y_axis.numFmt = MOEDA0
+wf.y_axis.majorGridlines.spPr = GraphicalProperties(ln=LineProperties(solidFill='EEF2F7'))
+wf.height, wf.width = 9.0, 12.8
+PN.add_chart(wf, 'N54')
+
+# ---------------------------------------------------------------- seções antigas (50/30/20, alertas, maiores gastos, saldos, metas)
+PN.row_dimensions[68].height = 12
+titulo_secao('D69', '  Regra 50/30/20 · do que entrou no mês', 'L69')
+titulo_secao('N69', '  Atenção agora', 'V69')
+area(PN, 'D70:L76', C['branco'])
+area(PN, 'N70:V76', C['branco'])
 for i, (g, cor) in enumerate([('Necessidades', '3B82F6'), ('Desejos', 'EC4899'), ('Poupança', '36B37E')]):
-    r = 36 + i * 2
+    r = 70 + i * 2
     cr = 114 + i
     PN.row_dimensions[r].height = 18
     PN.row_dimensions[r + 1].height = 16
     meta = {'Necessidades': 'até 50%', 'Desejos': 'até 30%', 'Poupança': 'pelo menos 20%'}[g]
     put(PN, f'D{r}', f'  {g}', 10, C['tinta'], True, C['branco'])
-    PN.merge_cells(f'D{r}:E{r}')
-    put(PN, f'F{r}', f'={CAL}C{cr}', 10, C['tinta'], True, C['branco'], MOEDA, h='right')
-    PN.merge_cells(f'F{r}:G{r}')
+    PN.merge_cells(f'D{r}:F{r}')
+    put(PN, f'G{r}', f'={CAL}C{cr}', 10, C['tinta'], True, C['branco'], MOEDA, h='right')
+    PN.merge_cells(f'G{r}:H{r}')
     put(PN, f'I{r}', f'={CAL}D{cr}', 11, cor, True, C['branco'], PCT, h='center')
     put(PN, f'J{r}', f'="meta {meta}"', 8, C['suave'], fundo=C['branco'])
     PN.merge_cells(f'J{r}:L{r}')
@@ -1050,28 +1319,26 @@ alertas = [
     (f"COUNTIF({q('Previsão')}!$K${P0}:$K${P1},\"⚠*\")", '"⚠ Previsão de recebimentos: falta fechar o mês"', '"✔ Previsão de recebimentos em dia"'),
 ]
 for i, (cond, sim, nao) in enumerate(alertas):
-    r = 36 + i
-    PN.row_dimensions[r].height = 18 if i not in (1, 3, 5) else PN.row_dimensions[r].height
+    r = 70 + i
     put(PN, f'N{r}', f'=IF({cond}>0,{sim},{nao})', 9, C['tinta'], fundo=C['branco'], h='left')
     PN.merge_cells(f'N{r}:V{r}')
-PN.conditional_formatting.add('N36:N42', FormulaRule(formula=['LEFT(N36,1)="✖"'], font=Font(color=C['vermelho'], bold=True)))
-PN.conditional_formatting.add('N36:N42', FormulaRule(formula=['LEFT(N36,1)="⚠"'], font=Font(color=C['ambar'], bold=True)))
-PN.conditional_formatting.add('N36:N42', FormulaRule(formula=['LEFT(N36,1)="✔"'], font=Font(color=C['verde'])))
-# maiores gastos + saldo das contas
-PN.row_dimensions[43].height = 12
-titulo_secao('D44', '  Maiores gastos do mês', 'L44')
-titulo_secao('N44', '  Saldo das contas', 'V44')
-area(PN, 'D45:L51', C['branco'])
-area(PN, 'N45:V51', C['branco'])
+PN.conditional_formatting.add('N70:N76', FormulaRule(formula=['LEFT(N70,1)="✖"'], font=Font(color=C['vermelho'], bold=True)))
+PN.conditional_formatting.add('N70:N76', FormulaRule(formula=['LEFT(N70,1)="⚠"'], font=Font(color=C['ambar'], bold=True)))
+PN.conditional_formatting.add('N70:N76', FormulaRule(formula=['LEFT(N70,1)="✔"'], font=Font(color=C['verde'])))
+PN.row_dimensions[77].height = 12
+titulo_secao('D78', '  Maiores gastos do mês', 'L78')
+titulo_secao('N78', '  Saldo das contas', 'V78')
+area(PN, 'D79:L85', C['branco'])
+area(PN, 'N79:V85', C['branco'])
 for k in range(6):
-    r = 45 + k
+    r = 79 + k
     PN.row_dimensions[r].height = 19
     v = f'LARGE(lRank,{k + 1})'
     pos = f'MATCH({v},lRank,0)'
     put(PN, f'D{r}', f'=IF({v}>0,"  "&{k + 1}&". "&INDEX(lDesc,{pos}),"")', 10, C['tinta'], k == 0, C['branco'])
     PN.merge_cells(f'D{r}:G{r}')
-    put(PN, f'I{r}', f'=IF({v}>0,INDEX(lCat,{pos})&" · "&DAY(INDEX(lData,{pos}))&"/"&RIGHT("0"&MONTH(INDEX(lData,{pos})),2),"")', 8, C['suave'], fundo=C['branco'])
-    PN.merge_cells(f'I{r}:J{r}')
+    put(PN, f'H{r}', f'=IF({v}>0,INDEX(lCat,{pos})&" · "&DAY(INDEX(lData,{pos}))&"/"&RIGHT("0"&MONTH(INDEX(lData,{pos})),2),"")', 8, C['suave'], fundo=C['branco'])
+    PN.merge_cells(f'H{r}:J{r}')
     put(PN, f'K{r}', f'=IF({v}>0,INDEX(lVP,{pos}),"")', 10, C['despesa'], True, C['branco'], MOEDA, h='right')
     PN.merge_cells(f'K{r}:L{r}')
     cv = f'LARGE({CAL}$D$120:$D$139,{k + 1})'
@@ -1080,15 +1347,14 @@ for k in range(6):
     PN.merge_cells(f'N{r}:P{r}')
     put(PN, f'Q{r}', f'=IF({cv}<-1E+14,"",INDEX({CAL}$C$120:$C$139,{cpos}))', 10, C['tinta'], True, C['branco'], MOEDA, h='right')
     PN.merge_cells(f'Q{r}:R{r}')
-    put(PN, f'S{r}', (f'=IF({cv}<-1E+14,"",IF(INDEX({CAL}$C$120:$C$139,{cpos})<=0,"",REPT("█",MAX(1,ROUND(INDEX({CAL}$C$120:$C$139,{cpos})/MAX({CAL}$C$120:$C$139)*14,0))))'
+    put(PN, f'S{r}', (f'=IF({cv}<-1E+14,"",IF(INDEX({CAL}$C$120:$C$139,{cpos})<=0,"",REPT("█",MAX(1,ROUND(INDEX({CAL}$C$120:$C$139,{cpos})/MAX({CAL}$C$120:$C$139)*12,0))))'
                       f'&" "&IF(INDEX({CAL}$E$120:$E$139,{cpos})="Guardado","guardado",""))'), 8, C['azul'], fundo=C['branco'])
     PN.merge_cells(f'S{r}:V{r}')
-put(PN, 'D51', f'=IF(LARGE(lRank,1)=0,"  Nenhum gasto neste mês","")', 9, C['suave'], it=True, fundo=C['branco'])
-PN.conditional_formatting.add('Q45:Q50', CellIsRule(operator='lessThan', formula=['0'], font=Font(color=C['vermelho'], bold=True)))
-# metas
-PN.row_dimensions[52].height = 12
-titulo_secao('D53', '  Metas', 'V53')
-area(PN, 'D54:V57', C['branco'])
+put(PN, 'D85', f'=IF(LARGE(lRank,1)=0,"  Nenhum gasto neste mês","")', 9, C['suave'], it=True, fundo=C['branco'])
+PN.conditional_formatting.add('Q79:Q84', CellIsRule(operator='lessThan', formula=['0'], font=Font(color=C['vermelho'], bold=True)))
+PN.row_dimensions[86].height = 12
+titulo_secao('D87', '  Metas', 'V87')
+area(PN, 'D88:V91', C['branco'])
 metas = [
     (CARD[0], '◍ CAIXINHAS', f'=SUM(Caixinhas!$H${X0}:$H${X1})', f'="de "&FIXED(SUM(Caixinhas!$D${X0}:$D${X1}),0)&" · guardar "&FIXED(SUM(Caixinhas!$K${X0}:$K${X1}),2)&"/mês"', C['verde']),
     (CARD[1], '⛓ DÍVIDAS', f'=SUM({q("Dívidas")}!$D${D0}:$D${D1})', f'=IF(SUM({q("Dívidas")}!$D${D0}:$D${D1})<=0,"Sem dívidas cadastradas","Livre em: "&IF(ISNUMBER({q("Dívidas")}!$D${D1 + 5}),RIGHT("0"&MONTH({q("Dívidas")}!$D${D1 + 5}),2)&"/"&YEAR({q("Dívidas")}!$D${D1 + 5}),{q("Dívidas")}!$D${D1 + 5}))', C['vermelho']),
@@ -1097,21 +1363,92 @@ metas = [
 ]
 for grupo, rot, val, sub, cor in metas:
     a, b, c_, d = grupo
-    PN.row_dimensions[54].height = 18
-    PN.row_dimensions[55].height = 26
-    PN.row_dimensions[56].height = 18
-    put(PN, f'{a}54', rot, 8, C['suave'], True, C['branco'])
-    PN.merge_cells(f'{a}54:{d}54')
-    put(PN, f'{a}55', val, 15, cor, True, C['branco'], MOEDA, h='left')
-    PN.merge_cells(f'{a}55:{d}55')
-    put(PN, f'{a}56', sub, 8, C['suave'], fundo=C['branco'], h='left')
-    PN.merge_cells(f'{a}56:{d}56')
+    PN.row_dimensions[88].height = 18
+    PN.row_dimensions[89].height = 26
+    PN.row_dimensions[90].height = 18
+    put(PN, f'{a}88', rot, 8, C['suave'], True, C['branco'])
+    PN.merge_cells(f'{a}88:{d}88')
+    put(PN, f'{a}89', val, 15, cor, True, C['branco'], MOEDA, h='left')
+    PN.merge_cells(f'{a}89:{d}89')
+    put(PN, f'{a}90', sub, 8, C['suave'], fundo=C['branco'], h='left')
+    PN.merge_cells(f'{a}90:{d}90')
+
+# ---------------------------------------------------------------- seção: anéis das caixinhas
+PN.row_dimensions[92].height = 12
+titulo_secao('D93', '  Suas caixinhas', 'V93')
+area(PN, 'D94:V101', C['branco'])
+CORES_ANEL = ['36B37E', '3B82F6', 'F59E0B', 'EC4899']
+for i, grupo in enumerate(CARD):
+    a, b, c_, d = grupo
+    xr = X0 + i
+    an = DoughnutChart()
+    an.add_data(Reference(CL, min_col=3, max_col=4, min_row=220 + i, max_row=220 + i), from_rows=True, titles_from_data=False)
+    for j, cor in enumerate([CORES_ANEL[i], 'E2E8F0']):
+        pt = DataPoint(idx=j)
+        pt.graphicalProperties.solidFill = cor
+        pt.graphicalProperties.line.solidFill = 'FFFFFF'
+        an.series[0].dPt.append(pt)
+    an.holeSize = 70
+    an.firstSliceAng = 0
+    an.legend = None
+    transparente(an)
+    an.height = an.width = 2.8
+    PN.add_chart(an, f'{a}95')
+    put(PN, f'{a}96', f'=IF(Caixinhas!$B${xr}="","",{CA}!$C${220 + i})', 12, C['tinta'], True, C['branco'], PCT, h='center')
+    PN.merge_cells(f'{a}96:{b}98')
+    put(PN, f'{a}94', f'=HYPERLINK("#Caixinhas!B{xr}",IF(Caixinhas!$B${xr}="","+ Nova caixinha",Caixinhas!$B${xr}))', 10, C['tinta'], True, C['branco'])
+    PN.merge_cells(f'{a}94:{d}94')
+    linhas_cx = [
+        (96, f'=IF(Caixinhas!$B${xr}="","",Caixinhas!$H${xr})', 12, CORES_ANEL[i], True, MOEDA0),
+        (97, f'=IF(Caixinhas!$B${xr}="","crie em Caixinhas","de R$ "&FIXED(N(Caixinhas!$D${xr}),0))', 8, C['suave'], False, None),
+        (98, f'=IF(Caixinhas!$B${xr}="","","guardar R$ "&FIXED(Caixinhas!$K${xr},0)&"/mês")', 8, C['suave'], False, None),
+        (99, f'=IF(Caixinhas!$B${xr}="","",IF(LEFT(Caixinhas!$P${xr},1)="★","★ Meta alcançada!",IF(LEFT(Caixinhas!$P${xr},1)="✔","✔ Mês em dia","⚠ Falta guardar")))', 8, C['tinta'], True, None),
+    ]
+    for r_, f_, t_, cor_, neg_, fmt_ in linhas_cx:
+        put(PN, f'{c_}{r_}', f_, t_, cor_, neg_, C['branco'], fmt_, h='left')
+        PN.merge_cells(f'{c_}{r_}:{d}{r_}')
+    PN.conditional_formatting.add(f'{c_}99', FormulaRule(formula=[f'LEFT({c_}99,1)="⚠"'], font=Font(color=C['ambar'], bold=True)))
+    PN.conditional_formatting.add(f'{c_}99', FormulaRule(formula=[f'OR(LEFT({c_}99,1)="✔",LEFT({c_}99,1)="★")'], font=Font(color=C['verde'], bold=True)))
+for r in range(94, 102):
+    PN.row_dimensions[r].height = 17
+PN.row_dimensions[94].height = 22
 PN.freeze_panes = None
-PN.page_setup.orientation = 'landscape'
+PN.page_setup.orientation = 'portrait'
 PN.page_setup.fitToWidth = 1
 PN.page_setup.fitToHeight = 0
 PN.sheet_properties.pageSetUpPr.fitToPage = True
-PN.print_area = 'A1:W57'
+PN.print_area = 'A1:W102'
+
+# ---------------------------------------------------------------- capa
+IN = W['Início']
+area(IN, 'A1:P45', '0B1220')
+IN.column_dimensions['A'].width = 3
+for col in 'BCDEFGHIJKLMNO':
+    IN.column_dimensions[col].width = 12.4
+IMG.capa(f'{DIR}/capa.png', 1240, 600)
+imagem(IN, f'{DIR}/capa.png', 'B', 2, 1240, 600)
+IN.row_dimensions[1].height = 12
+for r in range(2, 32):
+    IN.row_dimensions[r].height = 15
+IN.row_dimensions[32].height = 14
+IN.row_dimensions[33].height = 36
+botoes = [('B33:D33', '▶  COMEÇAR AQUI', 'Como usar', C['lima'], C['menu']),
+          ('F33:H33', '▣  ABRIR O PAINEL', 'Painel', '0D9488', 'FFFFFF'),
+          ('J33:L33', '+  NOVO LANÇAMENTO', None, '7C3AED', 'FFFFFF')]
+for faixa, txt, aba, fundo_, cor in botoes:
+    ini_ = faixa.split(':')[0]
+    alvo = f'"#{q(aba)}!A1"' if aba else f'"#{LA}!B"&MIN({L1},COUNTA(lData)+{L0})'
+    put(IN, ini_, f'=HYPERLINK({alvo},"{txt}")', 13, cor, True, fundo_, h='center')
+    IN.merge_cells(faixa)
+    for c in IN[faixa][0]:
+        c.fill = fill(fundo_)
+IN.row_dimensions[35].height = 20
+put(IN, 'B35', '="Licenciado para: "&Painel!$T$6', 10, 'CBD5E1', True, '0B1220')
+IN.merge_cells('B35:F35')
+put(IN, 'H35', 'Funciona no Excel (Windows e Mac), Excel online e Google Planilhas · 100% fórmulas, sem macros', 9, '94A3B8', it=True, fundo='0B1220', h='right')
+IN.merge_cells('H35:O35')
+IN.sheet_view.zoomScale = 85
+
 
 # gráficos de outras abas (posições)
 KC.add_chart(ch, f'K{K1 + 3}')
@@ -1293,6 +1630,19 @@ if EXEMPLO:
 else:
     PN['E6'], PN['H6'] = 'Dezembro', 2026
 
+
+# ajustes finais em todos os gráficos (Excel desenha certo)
+for ws in wb.worksheets:
+    for ch in ws._charts:
+        ch.roundedCorners = False
+        if ch.legend is not None:
+            ch.legend.overlay = False
+        if getattr(ch, 'x_axis', None) is not None and not isinstance(ch, DoughnutChart):
+            ch.x_axis.delete = False
+            ch.y_axis.delete = False
+# ícones de tendência
+OR.conditional_formatting.add(f'G{O0}:G{O1}', IconSetRule('3Symbols', 'num', [0, 0.8, 1.0001], showValue=True, reverse=True))
+RA.conditional_formatting.add('E9:E20', IconSetRule('3Arrows', 'num', [-1E+12, 0, 0.01], showValue=True))
 desenhar_banners()
 wb.active = 0
 wb.calculation.fullCalcOnLoad = True

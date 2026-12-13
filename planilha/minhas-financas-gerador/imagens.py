@@ -91,6 +91,28 @@ def icone(d, nome, x, y, s, cor, fundo):
     elif nome == 'livro':
         d.polygon([(x + s * .5, y + s * .26), (x + s * .1, y + s * .2), (x + s * .1, y + s * .78), (x + s * .5, y + s * .84)], fill=cor)
         d.polygon([(x + s * .54, y + s * .26), (x + s * .9, y + s * .2), (x + s * .9, y + s * .78), (x + s * .54, y + s * .84)], fill=cor)
+    elif nome in ('sobe', 'desce'):
+        cima = nome == 'sobe'
+        y0, y1 = (y + s * .82, y + s * .2) if cima else (y + s * .18, y + s * .8)
+        L(x + s * .5, y0, x + s * .5, y1 + (s * .12 if cima else -s * .12))
+        d.polygon([(x + s * .5, y1), (x + s * .24, y1 + (s * .3 if cima else -s * .3)), (x + s * .76, y1 + (s * .3 if cima else -s * .3))], fill=cor)
+    elif nome == 'balanca':
+        L(x + s * .5, y + s * .16, x + s * .5, y + s * .84)
+        L(x + s * .16, y + s * .3, x + s * .84, y + s * .3)
+        L(x + s * .3, y + s * .84, x + s * .7, y + s * .84)
+        for cx in (.24, .76):
+            d.pieslice((x + s * (cx - .16), y + s * .36, x + s * (cx + .16), y + s * .68), 0, 180, fill=cor)
+    elif nome == 'estrela':
+        pts = []
+        for i in range(10):
+            a = -math.pi / 2 + i * math.pi / 5
+            r = s * (.42 if i % 2 == 0 else .18)
+            pts.append((x + s * .5 + r * math.cos(a), y + s * .52 + r * math.sin(a)))
+        d.polygon(pts, fill=cor)
+    elif nome == 'relogio':
+        d.ellipse((x + s * .12, y + s * .12, x + s * .88, y + s * .88), outline=cor, width=int(w + 1))
+        L(x + s * .5, y + s * .5, x + s * .5, y + s * .28)
+        L(x + s * .5, y + s * .5, x + s * .68, y + s * .6)
     elif nome == 'grafico':
         pts = [(x + s * .12, y + s * .72), (x + s * .36, y + s * .48), (x + s * .56, y + s * .6), (x + s * .86, y + s * .24)]
         d.line(pts, fill=cor, width=int(w + 2), joint='curve')
@@ -186,3 +208,99 @@ def passo(caminho, numero, cor_hex, s=72):
     d.ellipse((0, 0, s * K - 1, s * K - 1), fill=hexrgb(cor_hex) + (255,))
     d.text((s * K / 2, s * K / 2 + 2), str(numero), font=fonte('black', int(s * K * .5)), fill=ESCURO, anchor='mm')
     img.save(caminho)
+
+
+def icone_kpi(caminho, nome, cor_hex, s=56):
+    """Ícone dos cartões do Painel: quadrado arredondado em tom claro com o desenho na cor."""
+    K = 3
+    cor = hexrgb(cor_hex)
+    img = Image.new('RGBA', (s * K, s * K), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    claro = tuple(int(c + (255 - c) * .84) for c in cor)
+    d.rounded_rectangle((0, 0, s * K - 1, s * K - 1), radius=int(s * K * .3), fill=claro + (255,))
+    icone(d, nome, s * K * .2, s * K * .2, s * K * .6, cor + (255,), claro + (255,))
+    img = img.resize((s, s), Image.LANCZOS)
+    img.save(caminho)
+
+
+def capa(caminho, W0=1240, H0=600):
+    """Capa de abertura: marca, lista do que tem dentro e uma ilustração do painel."""
+    K = 2
+    W, H = W0 * K, H0 * K
+    img = gradiente(W, H, (9, 14, 28), (20, 24, 56), (55, 40, 140)).convert('RGBA')
+    brilho(img, int(W * .78), int(H * .35), int(H * .55), LIMA, 70)
+    brilho(img, int(W * .95), int(H * .95), int(H * .5), (236, 72, 153), 90)
+    brilho(img, int(W * .05), int(H * .05), int(H * .4), (54, 179, 126), 80)
+    d = ImageDraw.Draw(img)
+    for i in range(60):
+        cx, cy = (i * 197) % W, (i * 331) % H
+        d.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=(255, 255, 255, 50))
+    # marca
+    s = int(H * .13)
+    x0, y0 = int(W * .05), int(H * .08)
+    d.rounded_rectangle((x0, y0, x0 + s, y0 + s), radius=int(s * .28), fill=LIMA + (255,))
+    d.text((x0 + s / 2, y0 + s / 2), '$', font=fonte('black', int(s * .7)), fill=ESCURO, anchor='mm')
+    d.text((x0 + s + 30, y0 - 6), 'Minhas Finanças', font=fonte('black', int(H * .078)), fill=(255, 255, 255))
+    d.text((x0 + s + 34, y0 + s * .78), 'PLANILHA DE CONTROLE FINANCEIRO PESSOAL', font=fonte('bold', int(H * .028)), fill=LIMA)
+    d.text((x0, int(H * .29)), 'Saiba quanto sobra no mês, quanto pode gastar', font=fonte('semi', int(H * .036)), fill=(226, 232, 240))
+    d.text((x0, int(H * .29) + int(H * .05)), 'por dia e para onde vai o seu dinheiro.', font=fonte('semi', int(H * .036)), fill=(226, 232, 240))
+    itens = [('painel', 'Painel dinâmico', '#C6F24E'), ('cartao', 'Cartões e faturas', '#8C78E8'), ('repetir', 'Contas fixas', '#F59E0B'),
+             ('maleta', 'Previsão p/ autônomo', '#14B8A6'), ('alvo', 'Orçamento 50/30/20', '#E0662F'), ('cofrinho', 'Caixinhas e metas', '#36B37E'),
+             ('corrente', 'Sair das dívidas', '#EF4444'), ('calendario', 'Calendário de gastos', '#3B82F6'), ('estrela', 'Nota de saúde financeira', '#EC4899')]
+    ic = int(H * .062)
+    for i, (nome, txt, cor) in enumerate(itens):
+        col, lin = i % 2, i // 2
+        if i == 8:
+            col, lin = 0, 4
+        ix = x0 + col * int(W * .21)
+        iy = int(H * .47) + lin * int(H * .095)
+        c = hexrgb(cor)
+        d.rounded_rectangle((ix, iy, ix + ic, iy + ic), radius=int(ic * .3), fill=c + (255,))
+        icone(d, nome, ix + ic * .17, iy + ic * .17, ic * .66, ESCURO + (255,), c + (255,))
+        d.text((ix + ic + 18, iy + ic / 2), txt, font=fonte('semi', int(H * .03)), fill=(241, 245, 249), anchor='lm')
+    # ilustração do painel (janela)
+    px0, py0, pw, ph = int(W * .53), int(H * .12), int(W * .43), int(H * .72)
+    sombra = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sombra).rounded_rectangle((px0 + 20, py0 + 34, px0 + pw + 20, py0 + ph + 34), radius=40, fill=(0, 0, 0, 150))
+    img.alpha_composite(sombra.filter(ImageFilter.GaussianBlur(30)))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((px0, py0, px0 + pw, py0 + ph), radius=36, fill=(243, 245, 249, 255))
+    d.rounded_rectangle((px0, py0, px0 + pw, py0 + 70), radius=36, fill=(15, 23, 42, 255))
+    d.rectangle((px0, py0 + 40, px0 + pw, py0 + 70), fill=(15, 23, 42, 255))
+    for i, c in enumerate([(239, 68, 68), (245, 158, 11), (34, 197, 94)]):
+        d.ellipse((px0 + 30 + i * 34, py0 + 24, px0 + 52 + i * 34, py0 + 46), fill=c + (255,))
+    d.text((px0 + pw / 2, py0 + 36), 'Painel · dezembro', font=fonte('semi', 26), fill=(203, 213, 225), anchor='mm')
+    # cartões KPI
+    kx, ky = px0 + 34, py0 + 100
+    kw, kh = (pw - 34 * 2 - 3 * 22) / 4, 120
+    kpis = [('ENTRADAS', 'R$ 4,4 mil', (22, 163, 74)), ('SAÍDAS', 'R$ 4,1 mil', (224, 102, 47)), ('SOBRA', 'R$ 7,0 mil', (77, 124, 15)), ('POR DIA', 'R$ 371', (13, 148, 136))]
+    for i, (t, v, c) in enumerate(kpis):
+        bx = kx + i * (kw + 22)
+        d.rounded_rectangle((bx, ky, bx + kw, ky + kh), radius=18, fill=(255, 255, 255, 255))
+        d.rounded_rectangle((bx, ky, bx + 10, ky + kh), radius=5, fill=c + (255,))
+        d.text((bx + 26, ky + 22), t, font=fonte('bold', 20), fill=(100, 116, 139))
+        d.text((bx + 26, ky + 56), v, font=fonte('black', 30), fill=c)
+    # gráfico de barras
+    gx, gy, gw, gh = kx, ky + kh + 26, pw * .56, ph - kh - 190
+    d.rounded_rectangle((gx, gy, gx + gw, gy + gh), radius=18, fill=(255, 255, 255, 255))
+    for i, (a, b) in enumerate([(.6, .45), (.7, .52), (.55, .6), (.8, .5), (.72, .66), (.9, .58)]):
+        bx = gx + 30 + i * (gw - 50) / 6
+        base = gy + gh - 34
+        hh = min(gh - 80, 360)
+        bw = (gw - 50) / 6 * .36
+        d.rounded_rectangle((bx, base - hh * a, bx + bw, base), radius=6, fill=(54, 179, 126, 255))
+        d.rounded_rectangle((bx + bw + 4, base - hh * b, bx + 2 * bw + 4, base), radius=6, fill=(224, 102, 47, 255))
+    # velocímetro
+    vx, vy, vw = gx + gw + 26, gy, pw - 34 * 2 - gw - 26
+    d.rounded_rectangle((vx, vy, vx + vw, vy + gh), radius=18, fill=(255, 255, 255, 255))
+    r = vw * .36
+    cx, cy = vx + vw / 2, vy + gh * .58
+    d.arc((cx - r, cy - r, cx + r, cy + r), 180, 360, fill=(226, 232, 240), width=34)
+    d.arc((cx - r, cy - r, cx + r, cy + r), 180, 180 + 180 * .72, fill=LIMA[:3] if False else (132, 204, 22), width=34)
+    d.text((cx, cy - 26), '72', font=fonte('black', 64), fill=(15, 23, 42), anchor='mm')
+    d.text((cx, cy + 34), 'Saúde: boa', font=fonte('bold', 24), fill=(77, 124, 15), anchor='mm')
+    # selo
+    sx, sy = px0 - 60, py0 + ph - 120
+    d.rounded_rectangle((sx, sy, sx + 330, sy + 96), radius=48, fill=LIMA + (255,))
+    d.text((sx + 165, sy + 48), '100% automático', font=fonte('black', 34), fill=ESCURO, anchor='mm')
+    img.convert('RGB').save(caminho, optimize=True)
