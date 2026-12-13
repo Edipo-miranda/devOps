@@ -147,6 +147,10 @@ def enc(expr):
     return expr
 
 
+def url_whats(fone, texto):
+    return f'"https://wa.me/"&IF({fone}="","","55"&{fone})&"?text="&' + enc(texto)
+
+
 def link_whats(fone, texto, texto_curto):
     """URL do WhatsApp; se passar de 255 caracteres (limite do Excel), usa o texto curto."""
     base = f'"https://wa.me/"&IF({fone}="","","55"&{fone})&"?text="&'
@@ -534,9 +538,9 @@ am['H5'].font = fonte(size=9, italic=True, color=SUAVE)
 cabecalho(am, AM0 - 1, [('D', 'Imóvel', 20), ('E', 'Inquilino', 22), ('F', 'Vencimento', 11), ('G', 'Valor previsto', 12),
                         ('H', 'Recebido', 12), ('I', 'Data do pagamento', 11), ('J', '', 4), ('K', 'Situação', 11),
                         ('L', 'Dias de atraso', 7), ('M', 'Multa + juros hoje', 11), ('N', 'Total com multa e juros', 12),
-                        ('O', 'WhatsApp (só aluguel)', 13), ('P', 'WhatsApp (com multa e juros)', 14)])
+                        ('O', 'WhatsApp (só aluguel)', 13), ('P', 'WhatsApp (com multa e juros)', 14), ('Q', 'Mensagem completa', 15)])
 am.row_dimensions[AM0 - 1].height = 44
-for letra in 'RSTUVWXYZ':
+for letra in ('R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'AA'):
     am.column_dimensions[letra].hidden = True
 for i in range(n_ct):
     r, c = AM0 + i, CT[0] + i
@@ -561,25 +565,39 @@ for i in range(n_ct):
     am[f'N{r}'] = f'=IF(K{r}="Atrasado",{falta}+M{r},"")'
     am[f'S{r}'] = f'=IF($R{r}<>1,"",IFERROR(INDEX({rng("Inquilinos", "G", INQ)},MATCH(E{r},{rng("Inquilinos", "D", INQ)},0))&"",""))'
     nome = f'LEFT(E{r},FIND(" ",E{r}&" ")-1)'
-    ini_msg = f'"Olá, "&{nome}&"! O aluguel de "&TEXT({MES_N},"00")&"/"&{ANO}'
-    imovel = f'" ("&LEFT(D{r},22)&")"'
-    venc = data_txt(f'F{r}')
-    sem = f'" de R$ "&FIXED({falta},2)&" "&IF(K{r}="Atrasado","venceu","vence")&" em "&{venc}&"."'
-    com = f'" de R$ "&FIXED({falta},2)&" venceu em "&{venc}&". Com multa e juros até hoje: R$ "&FIXED(N{r},2)&"."'
-    am[f'T{r}'] = f'=IF(OR(K{r}="Atrasado",K{r}="Em aberto",K{r}="Parcial"),{link_whats(f"S{r}", ini_msg + "&" + imovel + "&" + sem, ini_msg + "&" + sem)},"")'
-    am[f'U{r}'] = f'=IF(K{r}="Atrasado",{link_whats(f"S{r}", ini_msg + "&" + imovel + "&" + com, ini_msg + "&" + com)},"")'
+    pix = f'W{r}'
+    am[f'W{r}'] = (f'=IF($R{r}<>1,"",IFERROR(TRIM(INDEX({rng("Proprietários", "L", PR)},MATCH(INDEX({rng("Imóveis", "K", IM)},'
+                   f'MATCH(D{r},{rng("Imóveis", "D", IM)},0)),{rng("Proprietários", "D", PR)},0))&""),""))')
+    oi = f'"Olá, "&{nome}&"! Aluguel de "&TEXT({MES_N},"00")&"/"&{ANO}'
+    imv = f'" ("&LEFT(D{r},22)&")"'
+    dm = f'TEXT(DAY(F{r}),"00")&"/"&TEXT(MONTH(F{r}),"00")'
+    tx_pix = f'IF({pix}="",""," PIX: "&{pix}&".")'
+    sem_txt = f'" "&IF(K{r}="Atrasado","venceu","vence")&" em "&{dm}&". Valor: R$ "&FIXED({falta},2)&"."'
+    com_txt = (f'" venceu em "&{dm}&" ("&L{r}&IF(L{r}=1," dia"," dias")&"). Valor: R$ "&FIXED({falta},2)&" + multa e juros: R$ "'
+               f'&FIXED(M{r},2)&" = *Total hoje: R$ "&FIXED(N{r},2)&"*."')
+    fim_txt = '" Se já pagou, desconsidere."'
+    am[f'X{r}'] = f'=IF(NOT(OR(K{r}="Atrasado",K{r}="Em aberto",K{r}="Parcial")),"",{url_whats(f"S{r}", oi + "&" + imv + "&" + sem_txt + "&" + tx_pix + "&" + fim_txt)})'
+    am[f'Y{r}'] = f'=IF(NOT(OR(K{r}="Atrasado",K{r}="Em aberto",K{r}="Parcial")),"",{url_whats(f"S{r}", oi + "&" + sem_txt + "&" + tx_pix)})'
+    am[f'Z{r}'] = f'=IF(K{r}<>"Atrasado","",{url_whats(f"S{r}", oi + "&" + imv + "&" + com_txt + "&" + tx_pix)})'
+    am[f'AA{r}'] = f'=IF(K{r}<>"Atrasado","",{url_whats(f"S{r}", oi + "&" + com_txt + "&" + tx_pix)})'
+    ativo_cobr = f'OR(K{r}="Atrasado",K{r}="Em aberto",K{r}="Parcial")'
+    am[f'T{r}'] = (f'=IF({ativo_cobr},IF(LEN(X{r})<=255,X{r},IF(LEN(Y{r})<=255,Y{r},'
+                   f'{url_whats(f"S{r}", oi + "&" + sem_txt)})),"")')
+    am[f'U{r}'] = (f'=IF(K{r}="Atrasado",IF(LEN(Z{r})<=255,Z{r},IF(LEN(AA{r})<=255,AA{r},'
+                   f'{url_whats(f"S{r}", oi + "&" + com_txt)})),"")')
     am[f'V{r}'] = f'=IF($R{r}=1,MAX(0,G{r}-H{r}),0)'
     am[f'O{r}'] = f'=IF(T{r}="","",HYPERLINK(T{r},IF(K{r}="Em aberto","Lembrar","Cobrar")))'
     am[f'P{r}'] = f'=IF(U{r}="","",HYPERLINK(U{r},"Cobrar c/ juros"))'
+    am[f'Q{r}'] = f'=IF($R{r}<>1,"",IF(K{r}="Pago","",HYPERLINK("#{q("Cobrança")}!A1","Mensagem completa →")))'
     for letra, fmt in [('D', None), ('E', None), ('F', F_DATA), ('G', F_MOEDA), ('H', F_MOEDA), ('I', F_DATA), ('J', None), ('K', None),
-                       ('L', '0'), ('M', F_MOEDA), ('N', F_MOEDA), ('O', None), ('P', None)]:
+                       ('L', '0'), ('M', F_MOEDA), ('N', F_MOEDA), ('O', None), ('P', None), ('Q', None)]:
         cel = am[f'{letra}{r}']
         cel.fill = PatternFill('solid', fgColor=BRANCO)
-        cel.font = fonte(color='15803D', bold=True, underline='single') if letra in 'OP' else (Font(name='Segoe UI Symbol', size=11) if letra == 'J' else fonte())
+        cel.font = fonte(color='15803D', bold=True, underline='single') if letra in 'OP' else fonte(size=9, color=VERDE_ESC, underline='single') if letra == 'Q' else (Font(name='Segoe UI Symbol', size=11) if letra == 'J' else fonte())
         cel.border = Border(bottom=fina)
         if fmt:
             cel.number_format = fmt
-        if letra in 'JKLOP':
+        if letra in 'JKLOPQ':
             cel.alignment = Alignment(horizontal='center')
 status_cores(am, f'K{AM0}:K{fim_am}', f'K{AM0}')
 am.conditional_formatting.add(f'M{AM0}:N{fim_am}', FormulaRule(formula=[f'$K{AM0}="Atrasado"'], font=Font(name=FONTE, bold=True, color='B91C1C')))
@@ -594,9 +612,9 @@ layout(ea, 'Em aberto', 'Em aberto', 'Quem está devendo, somando TODOS os meses
 ea['D5'] = f'="Total em aberto: R$ "&FIXED(SUM({rng("Contratos", "V", CT)}),2)&"   ·   "&COUNTIF({rng("Contratos", "V", CT)},">0")&" contrato(s)"'
 ea['D5'].font = fonte(bold=True, size=13, color='B91C1C')
 cabecalho(ea, E0 - 1, [('D', 'Inquilino', 26), ('E', 'Imóvel', 22), ('F', 'Valor do aluguel', 13), ('G', 'Meses em aberto (aprox.)', 11),
-                       ('H', 'Saldo em aberto', 16), ('I', 'Cobrar o total', 14)])
+                       ('H', 'Saldo em aberto', 16), ('I', 'Cobrar o total', 14), ('J', 'Mensagem completa', 15)])
 ea.row_dimensions[E0 - 1].height = 40
-for letra in 'RST':
+for letra in 'RSTU':
     ea.column_dimensions[letra].hidden = True
 for k in range(n_ct):
     r = E0 + k
@@ -609,18 +627,22 @@ for k in range(n_ct):
     ea[f'G{r}'] = f'=IF(OR($R{r}="",N(F{r})=0),"",ROUNDUP(H{r}/F{r},0))'
     ea[f'S{r}'] = f'=IF($R{r}="","",IFERROR(INDEX({rng("Inquilinos", "G", INQ)},MATCH(D{r},{rng("Inquilinos", "D", INQ)},0))&"",""))'
     nome = f'LEFT(D{r},FIND(" ",D{r}&" ")-1)'
-    longo = f'"Olá, "&{nome}&"! Consta em aberto o valor de R$ "&FIXED(H{r},2)&" de aluguel do imóvel "&LEFT(E{r},22)&". Podemos combinar o pagamento?"'
+    ea[f'U{r}'] = (f'=IF($R{r}="","",IFERROR(TRIM(INDEX({rng("Proprietários", "L", PR)},MATCH(INDEX({rng("Imóveis", "K", IM)},'
+                   f'MATCH(E{r},{rng("Imóveis", "D", IM)},0)),{rng("Proprietários", "D", PR)},0))&""),""))')
+    longo = (f'"Olá, "&{nome}&"! Consta em aberto o valor de R$ "&FIXED(H{r},2)&" de aluguel do imóvel "&LEFT(E{r},22)&"."'
+             f'&IF(U{r}="",""," PIX: "&U{r}&".")&" Podemos combinar o pagamento?"')
     curto = f'"Olá, "&{nome}&"! Consta em aberto o valor de R$ "&FIXED(H{r},2)&" de aluguel. Podemos combinar o pagamento?"'
     ea[f'T{r}'] = f'=IF($R{r}="","",{link_whats(f"S{r}", longo, curto)})'
     ea[f'I{r}'] = f'=IF(T{r}="","",HYPERLINK(T{r},"Cobrar"))'
-    for letra, fmt in [('D', None), ('E', None), ('F', F_MOEDA), ('G', '0'), ('H', F_MOEDA), ('I', None)]:
+    ea[f'J{r}'] = f'=IF($R{r}="","",HYPERLINK("#{q("Cobrança")}!A1","Mensagem completa →"))'
+    for letra, fmt in [('D', None), ('E', None), ('F', F_MOEDA), ('G', '0'), ('H', F_MOEDA), ('I', None), ('J', None)]:
         cel = ea[f'{letra}{r}']
         cel.fill = PatternFill('solid', fgColor=BRANCO)
         cel.border = Border(bottom=fina)
-        cel.font = fonte(bold=True, color='15803D') if letra == 'I' else fonte(bold=(letra in 'DH'), color='B91C1C' if letra == 'H' else ESCURO)
+        cel.font = fonte(size=9, color=VERDE_ESC, underline='single') if letra == 'J' else fonte(bold=True, color='15803D', underline='single') if letra == 'I' else fonte(bold=(letra in 'DH'), color='B91C1C' if letra == 'H' else ESCURO)
         if fmt:
             cel.number_format = fmt
-        if letra in 'GI':
+        if letra in 'GIJ':
             cel.alignment = Alignment(horizontal='center')
 ea.conditional_formatting.add(f'H{E0}:H{fim_ea}', DataBarRule(start_type='num', start_value=0, end_type='max', color='F87171', showValue=True))
 proteger(ea)
