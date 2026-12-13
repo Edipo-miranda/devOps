@@ -1233,6 +1233,11 @@ cb['E9'] = ('=IF(S2="","Escolha o contrato acima.",IF(S16="Sem aluguel","Este co
 cb['E9'].font = fonte(bold=True, color='B91C1C')
 cb['D11'] = 'Mensagem'
 cb['D11'].font = fonte(bold=True, size=12)
+cb['E10'] = ('COMO COPIAR: clique na 1ª linha verde, segure SHIFT e clique na última linha verde, aperte Ctrl+C '
+             'e cole no WhatsApp com Ctrl+V. (Não dá para clicar dentro da frase: copie as linhas inteiras.)')
+cb['E10'].font = fonte(size=9, bold=True, color=VERDE_ESC)
+cb['E10'].alignment = Alignment(wrap_text=True, vertical='center')
+cb.row_dimensions[10].height = 30
 caixa(cb, f'E11:E{11 + len(linhas_msg) + 1}', cor_fundo='DCF8C6', cor_borda='A7D7A0')
 for k in range(len(linhas_msg)):
     r = 12 + k
@@ -1247,11 +1252,12 @@ cb['S22'] = f'=IF(S13="","","https://wa.me/55"&S13)'
 cb[f'E{fim_msg + 1}'] = f'=IF($S$2="","",HYPERLINK(IF(S13="","https://wa.me/",S22),"▶ Abrir conversa no WhatsApp"&IF(S13="",""," ("&S13&")")))'
 cb[f'E{fim_msg + 1}'].font = fonte(size=12, bold=True, color='15803D', underline='single')
 cb.row_dimensions[fim_msg + 1].height = 26
-cb[f'E{fim_msg + 2}'] = (f'Como enviar: 1) clique em "Abrir conversa no WhatsApp"; 2) volte aqui, selecione as linhas verdes da mensagem '
-                         f'(E12 até E{fim_msg - 1}) e copie (Ctrl+C); 3) cole na conversa (Ctrl+V) e envie.')
+cb[f'E{fim_msg + 2}'] = ('Como enviar: 1) clique em "Abrir conversa no WhatsApp"; 2) volte aqui, clique na 1ª linha verde, segure SHIFT e '
+                         'clique na última, aperte Ctrl+C; 3) na conversa, aperte Ctrl+V e envie. No celular: toque na 1ª linha, arraste a '
+                         'bolinha até a última e toque em Copiar.')
 cb[f'E{fim_msg + 2}'].font = fonte(size=9, italic=True, color=SUAVE)
 cb[f'E{fim_msg + 2}'].alignment = Alignment(wrap_text=True, vertical='top')
-cb.row_dimensions[fim_msg + 2].height = 30
+cb.row_dimensions[fim_msg + 2].height = 42
 cb[f'E{fim_msg + 3}'] = 'No WhatsApp, o texto entre asteriscos (*Total*) aparece em negrito. Se o inquilino não tiver WhatsApp cadastrado, o botão abre o WhatsApp para você escolher o contato.'
 cb[f'E{fim_msg + 3}'].font = fonte(size=9, italic=True, color=SUAVE)
 cb[f'E{fim_msg + 3}'].alignment = Alignment(wrap_text=True, vertical='top')
