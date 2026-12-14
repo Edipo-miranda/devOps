@@ -13,6 +13,11 @@ Ao preencher o anúncio:
 - Não use "Minhas Finanças" no título, na descrição nem nas respostas.
 - Se for recusado de novo, copie a mensagem do Mercado Livre: ela costuma dizer qual regra foi aplicada.
 
+## Vídeo
+
+Use `video-planilha-financeira.mp4`: vertical (1080x1920), 33 segundos, sem som e sem o nome "Minhas Finanças".
+Não use o vídeo antigo (`video-minhas-financas-planilha.mp4`), porque ele mostra o nome.
+
 ---
 
 ## Título (até 60 caracteres)
