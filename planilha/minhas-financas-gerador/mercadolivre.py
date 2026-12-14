@@ -9,6 +9,21 @@ os.makedirs(OUT, exist_ok=True)
 W = H = 1200
 B, LIMA, CINZA, ESC = D.BRANCO, I.LIMA, D.CINZA, I.ESCURO
 TOT = 10
+# O Mercado Livre recusou o nome "Minhas Finanças": nas fotos aparece só uma descrição genérica.
+# Para usar um nome seu: NOME="Seu Nome" python3 mercadolivre.py ...
+NOME = os.environ.get('NOME', 'Planilha Financeira')
+
+def marca(d, x, y, tam=40, centro=False):
+    f = I.fonte('black', int(tam * .8))
+    larg = tam + 16 + d.textlength(NOME, font=f)
+    if centro:
+        x -= larg / 2
+    d.rounded_rectangle((x, y, x + tam, y + tam), radius=tam * .28, fill=LIMA)
+    d.text((x + tam / 2, y + tam / 2), '$', font=I.fonte('black', int(tam * .72)), fill=ESC, anchor='mm')
+    d.text((x + tam + 16, y + tam / 2), NOME, font=f, fill=B, anchor='lm')
+D.marca = marca
+# topo do Painel sem o banner com o nome
+D.C_TOPO = D.corte(0.158, .06, .995, .372)
 
 def salvar(img, nome):
     img.convert('RGB').save(f'{OUT}/{nome}', quality=95)
