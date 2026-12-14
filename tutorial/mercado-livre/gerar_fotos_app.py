@@ -11,7 +11,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else 'app-ml'
 os.makedirs(OUT, exist_ok=True)
 W = H = 1200
 B, LIMA, CINZA, ESC = D.BRANCO, I.LIMA, D.CINZA, I.ESCURO
-TOT = 10
+TOT = 16
 
 def tela(nome):
     return Image.open(os.path.join(SRC, nome)).convert('RGB')
@@ -39,6 +39,19 @@ def falar_tela():
 def orcamento_tela():
     im = tela('13-orcamento.png')
     return trocar_nome(im, (140, 758, 260, 798), 300, 'Delivery', 28, peso='semi')
+
+def lancar_tela():
+    return trocar_nome(tela('03-lancar.png'), (58, 840, 560, 884), 600, 'Ex.: Mercado, táxi, conta de luz', 28, cor=(118, 118, 126), peso='med')
+
+def avisos_tela():
+    return trocar_nome(tela('15-avisos.png'), (160, 612, 640, 656), 690, 'Fatura Cartão Roxo vence em 4 dias', 26)
+
+def backup_tela():
+    return trocar_nome(tela('17-ajustes-avisos-backup.png'), (60, 902, 700, 938), 722, 'Guarde na nuvem ou no seu e-mail. Se algo', 26,
+                       cor=(150, 150, 158), peso='med')
+
+def ajustes_tela():
+    return trocar_nome(tela('16-ajustes.png'), (158, 1068, 300, 1112), 330, 'Reserva', 28, peso='med')
 
 def cartoes():
     im = tela('06-cartoes.png')
@@ -145,11 +158,15 @@ def uma(n, linhas, sub, a, nome, lado, glow=None, corte=(0, 1)):
     """Um celular de um lado e selos com destaques do outro."""
     img = D.fundo(W, H, *(glow or ())); d = ImageDraw.Draw(img)
     y = topo(img, n, linhas, sub)
-    celular(img, a, 820, y + 40, H - y - 70, corte)
+    alt = H - y - 70
+    razao = a.size[0] / (a.size[1] * (corte[1] - corte[0]))
+    alt = min(alt, int(500 / razao))
+    w = alt * razao
+    celular(img, a, W - 60 - w / 2, y + 40 + (H - y - 70 - alt) // 2, alt, corte)
     d = ImageDraw.Draw(img)
     yy = y + 90
     for t in lado:
-        D.check(d, 70, yy, t, 34); yy += 76
+        D.check(d, 60, yy, t, 31); yy += 74
     salvar(img, nome)
 
 def relatorio():
@@ -194,3 +211,23 @@ if __name__ == '__main__':
          glow=(LIMA, (54, 179, 126)))
     relatorio()
     tudo()
+    uma(11, [[('Lance em ', B), ('segundos', LIMA)]], ['Gasto, recebimento ou transferência.'], lancar_tela(), '11-lancar.jpg',
+        ['Despesa, receita ou transferência', 'Parcelas no cartão', 'Repetir todo mês', 'Guardar ou resgatar dinheiro'],
+        glow=(LIMA, (59, 130, 246)), corte=(0.04, 1))
+    duas(12, [[('Extrato e ', B), ('contas do mês', LIMA)]], ['Já pagou, falta pagar e tudo o que entrou e saiu.'],
+         tela('05-extrato.png'), tela('02-inicio-metas.png'), '12-extrato-contas.jpg', ('Busca e filtros', 'Falta pagar', 'Falta receber'),
+         glow=(LIMA, (20, 184, 166)))
+    duas(13, [[('Avisos', LIMA), (' para não', B)], [('atrasar conta', B)]], ['Conta vencendo, fatura fechando e backup.'],
+         avisos_tela(), backup_tela(), '13-avisos-backup.jpg', ('Aviso no celular', 'Backup', 'Extrato em planilha'),
+         glow=(LIMA, (245, 158, 11)), corte_b=(0, .78))
+    uma(14, [[('Juntar ou ', B), ('financiar?', LIMA)]], ['O app faz a conta para você decidir.'], tela('11-plano-caminhos.png'),
+        '14-juntar-ou-financiar.jpg', ['Compara à vista e financiado', 'Mostra quanto paga de juros', 'Total que sai do bolso',
+                                       'Parcela de cada caminho'], glow=(LIMA, (124, 92, 255)))
+    img = D.fundo(W, H, LIMA, (236, 72, 153)); d = ImageDraw.Draw(img)
+    y = topo(img, 15, [[('Relatório com ', B), ('gráficos', LIMA)]], ['Entradas e saídas, categorias e regra 50/30/20.'])
+    D.colar(img, tela('25-pdf-pagina-2.png').crop((0, 0, 910, 700)), 520, y + 60, w=620, raio=14, borda=False)
+    celular(img, tela('20-relatorio-pronto.png'), 330, y + 30, H - y - 60)
+    salvar(img, '15-relatorio-graficos.jpg')
+    uma(16, [[('Suas contas do ', B), ('seu jeito', LIMA)]], ['Conta corrente, dinheiro, poupança e cartões.'], ajustes_tela(),
+        '16-contas.jpg', ['Saldo de cada conta', 'Ajuste o saldo com o banco', 'Contas fixas', 'Cartões de crédito',
+                          'Instala na tela do celular'], glow=(LIMA, (59, 130, 246)), corte=(0, .74))
