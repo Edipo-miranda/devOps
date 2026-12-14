@@ -117,16 +117,11 @@ def salvar(img, nome):
     img.convert('RGB').save(f'{OUT}/{nome}', quality=95)
     print(nome)
 
-# 1 · capa (fundo claro, sem texto)
+# 1 · capa: só o produto, fundo branco, sem textos ou etiquetas
 def capa():
+    """Capa do Mercado Livre: só o produto (um celular com o app), fundo branco liso, sem textos nem etiquetas."""
     img = Image.new('RGBA', (W, H), (255, 255, 255, 255))
-    g = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    dg = ImageDraw.Draw(g)
-    dg.ellipse((180, 220, 1020, 1060), fill=(222, 247, 160, 255))
-    img.alpha_composite(g.filter(ImageFilter.GaussianBlur(120)))
-    celular(img, tela('01-inicio.png'), 300, 230, 860)
-    celular(img, tela('07-metas.png'), 900, 230, 860)
-    celular(img, tela('12-painel.png'), 600, 120, 980)
+    celular(img, tela('12-painel.png'), W / 2, 60, 1080)
     salvar(img, '01-capa.jpg')
 
 def chamada():

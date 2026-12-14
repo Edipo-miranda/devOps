@@ -59,18 +59,23 @@ def slide(n, linhas, sub, fotos, nome, selos=(), largura=1060, glow=None, tam=78
     D.rodape(d, W, H + 10)
     salvar(img, nome)
 
-# 1 · capa: fundo claro e sem texto (regra da foto principal do Mercado Livre)
+# 1 · capa: só o produto, fundo branco, sem textos ou etiquetas (regra da foto principal do Mercado Livre)
 def capa():
+    """Capa do Mercado Livre: só o produto (notebook com a planilha), fundo branco liso, sem textos nem etiquetas."""
     img = Image.new('RGBA', (W, H), (255, 255, 255, 255))
-    g = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(g).ellipse((150, 260, 1050, 1000), fill=(232, 238, 248, 255))
-    img.alpha_composite(g.filter(ImageFilter.GaussianBlur(90)))
-    base = D.notebook(img, D.C_TOPO, W / 2, 190, 1000)
-    # cartões flutuando na frente do notebook
-    kp = D.C_KPIS.crop((0, 0, D.C_KPIS.size[0] // 2, D.C_KPIS.size[1]))
-    D.colar(img, kp, 40, base - 250, w=560, raio=22, borda=False)
-    D.colar(img, D.metade(D.C_SAUDE, 1), 640, base - 300, w=520, raio=22, borda=False)
-    D.colar(img, D.C_CX, 150, base + 40, w=900, raio=22, borda=False)
+    tela = D.corte(0.158, .1575, .995, .372)  # números e gráficos do Painel
+    # completa as bordas com a cor de fundo do Painel até a proporção da tela do notebook (sem cortar nada)
+    tw, th = tela.size
+    alvo = 1 / .62
+    nw = max(tw, int(th * alvo)) + 80
+    nh = int(nw / alvo)
+    fundo_p = tela.getpixel((5, th // 2))
+    pad = Image.new('RGB', (nw, nh), fundo_p)
+    pad.paste(tela, ((nw - tw) // 2, (nh - th) // 2))
+    tela = pad
+    w = 1080
+    alt = int((w - 2 * int(w * .025)) * .62) + 2 * int(w * .025) + int(w * .045)
+    D.notebook(img, tela, W / 2, (H - alt) // 2 - 10, w)
     salvar(img, '01-capa.jpg')
 
 # 2 · chamada
