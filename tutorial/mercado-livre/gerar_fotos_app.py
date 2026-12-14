@@ -1,4 +1,4 @@
-"""Fotos do anúncio do APLICATIVO Minhas Finanças no Mercado Livre (1200 x 1200).
+"""Fotos do anúncio do aplicativo de controle financeiro no Mercado Livre (1200 x 1200).
 Usa os prints das telas do tutorial (dados de teste) e troca nomes de bancos reais por nomes genéricos.
 Uso: python3 app_ml.py <pasta_prints> <pasta_saida>"""
 import os, sys
@@ -12,6 +12,19 @@ os.makedirs(OUT, exist_ok=True)
 W = H = 1200
 B, LIMA, CINZA, ESC = D.BRANCO, I.LIMA, D.CINZA, I.ESCURO
 TOT = 16
+# Nome mostrado nas fotos e no vídeo. O Mercado Livre recusou "Minhas Finanças" (nome de marca/app existente),
+# então o padrão é uma descrição genérica. Para usar um nome seu: NOME="Seu Nome" python3 app_ml.py ...
+NOME = os.environ.get('NOME', 'Controle Financeiro')
+
+def marca(d, x, y, tam=40, centro=False):
+    f = I.fonte('black', int(tam * .8))
+    larg = tam + 16 + d.textlength(NOME, font=f)
+    if centro:
+        x -= larg / 2
+    d.rounded_rectangle((x, y, x + tam, y + tam), radius=tam * .28, fill=LIMA)
+    d.text((x + tam / 2, y + tam / 2), '$', font=I.fonte('black', int(tam * .72)), fill=ESC, anchor='mm')
+    d.text((x + tam + 16, y + tam / 2), NOME, font=f, fill=B, anchor='lm')
+D.marca = marca
 
 def tela(nome):
     return Image.open(os.path.join(SRC, nome)).convert('RGB')
@@ -52,6 +65,13 @@ def backup_tela():
 
 def ajustes_tela():
     return trocar_nome(tela('16-ajustes.png'), (158, 1068, 300, 1112), 330, 'Reserva', 28, peso='med')
+
+def pdf_pagina1():
+    im = tela('25-pdf-pagina-1.png')
+    im = trocar_nome(im, (138, 88, 345, 114), 360, NOME.upper() + ' · RELATÓRIO' if os.environ.get('NOME') else 'RELATÓRIO FINANCEIRO',
+                     12, cor=(171, 170, 176), peso='med')
+    return trocar_nome(im, (50, 1238, 480, 1262), 600, 'Julho a Dezembro de 2026 · gerado em 06/12/2026 às 02:17', 11,
+                       cor=(107, 107, 128), peso='med')
 
 def cartoes():
     im = tela('06-cartoes.png')
@@ -172,7 +192,7 @@ def uma(n, linhas, sub, a, nome, lado, glow=None, corte=(0, 1)):
 def relatorio():
     img = D.fundo(W, H, LIMA, (236, 72, 153)); d = ImageDraw.Draw(img)
     y = topo(img, 9, [[('Relatório em ', B), ('PDF', LIMA)]], ['Do mês, de vários meses ou do ano,', 'com análise do que dá para melhorar.'])
-    pdf = tela('25-pdf-pagina-1.png')
+    pdf = pdf_pagina1()
     pw = 560; ph = int(pdf.size[1] * pw / pdf.size[0])
     D.colar(img, pdf, 560, y + 50, w=pw, raio=14, borda=False)
     celular(img, tela('19-relatorio.png'), 330, y + 30, H - y - 60)

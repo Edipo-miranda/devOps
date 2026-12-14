@@ -1,4 +1,4 @@
-"""Vídeo vertical (1080x1920) do aplicativo Minhas Finanças para anúncio.
+"""Vídeo vertical (1080x1920) do aplicativo de controle financeiro para anúncio.
 Uso: python3 video_app.py <pasta_prints> <saida.mp4>"""
 import os, sys, subprocess, shutil
 from PIL import Image, ImageDraw

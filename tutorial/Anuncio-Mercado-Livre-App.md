@@ -1,6 +1,19 @@
-# Anúncio no Mercado Livre: aplicativo Minhas Finanças
+# Anúncio no Mercado Livre: aplicativo de controle financeiro
 
 Preencha o que está entre colchetes, por exemplo [PREÇO] e [PERÍODO DE ACESSO], antes de publicar.
+
+## Por que o anúncio foi recusado e o que mudou
+
+O Mercado Livre recusou o anúncio por causa do nome "Minhas Finanças". O motivo mais provável é que esse nome já seja usado por outra marca ou aplicativo: o Mercado Livre bloqueia anúncios que parecem usar a marca de outra empresa.
+
+O que foi feito:
+- As fotos, o vídeo e este texto não usam mais "Minhas Finanças". Agora aparece só "Controle Financeiro", que descreve o produto e não é marca.
+- O cabeçalho e o rodapé do PDF de exemplo, que aparecem nas fotos 9 e 15, também foram trocados.
+
+Ao preencher o anúncio:
+- No campo **Marca**, escolha "Genérica" ou "Sem marca", se a categoria oferecer. Não escreva "Minhas Finanças".
+- Não use "Minhas Finanças" no título, na descrição, nas perguntas, nem no nome do arquivo de vídeo.
+- Se o anúncio for recusado de novo, a mensagem do Mercado Livre costuma dizer qual regra foi aplicada. Com ela dá para ajustar o ponto exato.
 
 ---
 
@@ -43,14 +56,14 @@ Se o anúncio aceitar mais fotos, acrescente:
 
 ## Vídeo
 
-Use `video-minhas-financas-app.mp4`: vertical (1080x1920), 38 segundos e sem som. Se quiser música, coloque uma da biblioteca do próprio Mercado Livre ou de um editor de vídeo, com licença para uso comercial.
+Use `video-controle-financeiro-app.mp4`: vertical (1080x1920), 38 segundos e sem som. Se quiser música, coloque uma da biblioteca do próprio Mercado Livre ou de um editor de vídeo, com licença para uso comercial.
 
 ---
 
 ## Descrição (copie e cole: o Mercado Livre não aceita links nem contatos na descrição)
 
 ```
-MINHAS FINANÇAS – APLICATIVO DE CONTROLE FINANCEIRO PESSOAL
+APLICATIVO DE CONTROLE FINANCEIRO PESSOAL
 
 Saiba quanto vai sobrar no fim do mês e quanto você pode gastar por dia, direto no celular ou no computador.
 
